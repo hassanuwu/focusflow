@@ -108,6 +108,7 @@ test("clears everything and brings the sample term back", async ({ page }) => {
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("4 notes");
   await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Clear everything" }).click();
   await dialog.getByRole("button", { name: "Clear everything" }).click();
   await expect(page.getByText("The workspace is empty")).toBeVisible();
