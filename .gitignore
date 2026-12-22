@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# focusflow
+!.env.example
+/.postgres
+/src/generated
+/test-results
+/playwright-report

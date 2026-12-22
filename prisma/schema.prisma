@@ -1,0 +1,182 @@
+// Days are stored as "YYYY-MM-DD" text and times of day as minutes after midnight.
+// A due date or a class has no time zone, so this keeps "Friday" Friday everywhere.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id               String   @id @default(uuid())
+  sessionToken     String   @unique
+  name             String   @default("")
+  timezone         String   @default("UTC")
+  dayStartMinute   Int      @default(480)
+  dayEndMinute     Int      @default(1320)
+  dailyGoalMinutes Int      @default(120)
+  focusMinutes     Int      @default(25)
+  breakMinutes     Int      @default(5)
+  longBreakMinutes Int      @default(15)
+  longBreakEvery   Int      @default(4)
+  createdAt        DateTime @default(now())
+
+  subjects     Subject[]
+  tasks        Task[]
+  classes      ClassSlot[]
+  studyBlocks  StudyBlock[]
+  sessions     FocusSession[]
+  habits       Habit[]
+  exams        Exam[]
+  notes        Note[]
+}
+
+model Subject {
+  id      String  @id @default(uuid())
+  userId  String
+  name    String
+  color   String
+  teacher String?
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tasks       Task[]
+  classes     ClassSlot[]
+  studyBlocks StudyBlock[]
+  sessions    FocusSession[]
+  exams       Exam[]
+  notes       Note[]
+
+  @@unique([userId, name])
+}
+
+model Task {
+  id              String    @id @default(uuid())
+  userId          String
+  subjectId       String?
+  title           String
+  details         String?
+  priority        Priority  @default(MEDIUM)
+  dueOn           String?
+  estimateMinutes Int       @default(30)
+  completedAt     DateTime?
+  completedOn     String?
+  createdAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject         Subject?  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  studyBlocks StudyBlock[]
+  sessions    FocusSession[]
+
+  @@index([userId, completedOn])
+  @@index([userId, dueOn])
+}
+
+/// A class that happens every week: the timetable. weekday is 0 (Sunday) to 6.
+model ClassSlot {
+  id          String  @id @default(uuid())
+  userId      String
+  subjectId   String
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+  room        String?
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject     Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([userId, weekday])
+}
+
+/// Study time planned for one day.
+model StudyBlock {
+  id          String   @id @default(uuid())
+  userId      String
+  subjectId   String?
+  taskId      String?
+  title       String
+  day         String
+  startMinute Int
+  endMinute   Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject     Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  task        Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([userId, day])
+}
+
+/// Focus time that really happened. minutes counts focused time only, without pauses.
+model FocusSession {
+  id        String   @id @default(uuid())
+  userId    String
+  subjectId String?
+  taskId    String?
+  day       String
+  startedAt DateTime
+  minutes   Int
+  completed Boolean
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, startedAt])
+  @@index([userId, day])
+}
+
+model Habit {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  weekdays  Int[]
+  createdOn String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  checks HabitCheck[]
+
+  @@index([userId])
+}
+
+model HabitCheck {
+  habitId String
+  day     String
+  habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@id([habitId, day])
+}
+
+model Exam {
+  id          String   @id @default(uuid())
+  userId      String
+  subjectId   String?
+  title       String
+  day         String
+  startMinute Int?
+  room        String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject     Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, day])
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  userId    String
+  subjectId String?
+  title     String
+  body      String   @default("")
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
+}
