@@ -46,13 +46,15 @@ export function parseCapture(text: string, today: Day, subjects: { id: string; n
       const due = parseDay(lower, today);
       if (due) {
         result.dueOn = due;
+        // "Essay due on friday" becomes "Essay".
+        while (/^(by|on|due)$/i.test(words.at(-1) ?? "")) words.pop();
         continue;
       }
     }
     words.push(word);
   }
 
-  result.title = words.join(" ").replace(/\s+(by|on|due)$/i, "");
+  result.title = words.join(" ");
   return result;
 }
 

@@ -6,7 +6,8 @@ const DAY_MS = 86_400_000;
 
 function toUtc(day: Day): Date {
   const date = new Date(`${day}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) throw new Error(`Not a day: ${day}`);
+  // JavaScript reads "2026-02-30" as March 2, so compare with what was asked for.
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) throw new Error(`Not a day: ${day}`);
   return date;
 }
 
@@ -75,7 +76,7 @@ export function formatTime(minute: number): string {
 
 /** The value of an <input type="time"> ("09:30") as minutes. */
 export function parseTime(value: string): number {
-  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
   if (!match) throw new Error(`Not a time: ${value}`);
   return Number(match[1]) * 60 + Number(match[2]);
 }
