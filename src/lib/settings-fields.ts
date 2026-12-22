@@ -40,10 +40,10 @@ export const studyDayFields = z
   });
 
 export const timerFields = z.object({
-  focusMinutes: whole(5, 180, "minutes"),
+  focusMinutes: whole(1, 180, "minutes"),
   breakMinutes: whole(1, 60, "minutes"),
-  longBreakMinutes: whole(1, 120, "minutes"),
-  longBreakEvery: whole(2, 12, "rounds"),
+  longBreakMinutes: whole(1, 90, "minutes"),
+  longBreakEvery: whole(1, 12, "rounds"),
 });
 
 export const themeFields = z.object({ theme: z.enum(["system", "light", "dark"]) });

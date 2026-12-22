@@ -57,10 +57,10 @@ test("says what is wrong next to the field", async ({ page }) => {
   await expect(day.getByText("Saved", { exact: true })).toBeVisible();
 
   const timer = section(page, "Focus timer");
-  await timer.getByLabel("Focus", { exact: true }).fill("2");
+  await timer.getByLabel("Focus", { exact: true }).fill("0");
   await timer.getByLabel("Break", { exact: true }).fill("ten");
   await timer.getByRole("button", { name: "Save" }).click();
-  await expect(timer.getByRole("alert")).toHaveText(["Enter 5 to 180 minutes", "Enter 1 to 60 minutes"]);
+  await expect(timer.getByRole("alert")).toHaveText(["Enter 1 to 180 minutes", "Enter 1 to 60 minutes"]);
   await page.reload();
   await expect(timer.getByLabel("Focus", { exact: true })).toHaveValue("25");
 });

@@ -68,19 +68,19 @@ export function DayLine({
               key={`${item.kind}-${item.id}`}
               className={cn(
                 "absolute top-3 flex h-12 flex-col justify-center overflow-hidden rounded-lg text-xs leading-tight md:h-14 md:px-2.5",
-                item.kind === "study" && "bg-lavender-soft",
-                item.kind === "exam" && "bg-foreground text-background",
-                item.endMinute <= nowMinute && "opacity-55",
+                item.kind === "study" && (item.endMinute <= nowMinute ? "bg-lavender-soft/50" : "bg-lavender-soft"),
+                item.kind === "exam" && (item.endMinute <= nowMinute ? "bg-muted" : "bg-foreground text-background"),
+                item.endMinute <= nowMinute && "text-muted-foreground",
               )}
               style={{
                 left: at(item.startMinute),
                 width: `calc(${width(item.startMinute, item.endMinute)} - 2px)`,
-                background: item.kind === "class" ? `color-mix(in oklab, ${subjectColor(item.color)} 24%, var(--card))` : undefined,
+                background: item.kind === "class" ? `color-mix(in oklab, ${subjectColor(item.color)} ${item.endMinute <= nowMinute ? 9 : 24}%, var(--card))` : undefined,
               }}
               title={`${item.title}, ${formatTime(item.startMinute)} to ${formatTime(item.endMinute)}`}
             >
               <span className="truncate font-medium max-md:sr-only">{item.title}</span>
-              <span className="truncate opacity-80 max-md:sr-only">
+              <span className="truncate max-md:sr-only">
                 {formatTime(item.startMinute)}
                 <span className="sr-only"> to {formatTime(item.endMinute)}</span>
               </span>
