@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FocusFlow
 
-## Getting Started
+**Study smarter. Stay focused. Get things done.**
 
-First, run the development server:
+A workspace for students: assignments, study time, classes, habits and notes in one place. It draws your day as one line, so you can see what today can really hold. Lavender is planned work, mint is finished work.
+
+![The Today page with the day line, tasks due today, a study plan and the focus score](docs/images/dashboard.png)
+
+## What it does
+
+| Page | Route | What you do there |
+|---|---|---|
+| Today | `/dashboard` | See your day, what is due, a study plan, your focus score and upcoming exams |
+| Tasks | `/tasks` | Add, edit, search and filter assignments, grouped by when they are due |
+| Focus | `/focus` | Run focus sessions with breaks. The timer survives reloads and page changes |
+| Planner | `/planner` | Drag study time around your classes and exams, or print your timetable |
+| Subjects | `/subjects` | See one class at a time: its tasks, exams, class times and notes |
+| Habits | `/habits` | Tick daily habits and keep streaks on the days you chose |
+| Notes | `/notes` | Write markdown notes that save while you type |
+| Analytics | `/analytics` | Find out where your hours went and when you focus best |
+| Settings | `/settings` | Set the theme, study hours and timer, or download all your data |
+
+**Study plan.** Tell it how much time you have. It fills the free gaps in your day with the most urgent work, in blocks of at most 50 minutes with rests between, and gives the reason for each one.
+
+**Focus score.** 0 to 100 for the day: 60 points for focus time against your goal, 40 for finishing what was due. The page shows where the points come from.
+
+**Quick capture.** Press <kbd>C</kbd> on any page and type one line, such as `Lab report friday #biology !high 45m`.
+
+**Exam countdown.** Days left until each exam, and how much study time you have planned for it.
+
+## Screens
+
+| Focus | Planner |
+|---|---|
+| ![A focus session, ten minutes in](docs/images/focus.png) | ![A week with classes and study blocks](docs/images/planner.png) |
+| **Analytics** | **Notes** |
+| ![Focus time per day, by subject and by hour](docs/images/analytics.png) | ![A markdown note in reading mode](docs/images/notes.png) |
+| **Timetable** | **Dark mode** |
+| ![The weekly timetable](docs/images/timetable.png) | ![The Today page in dark mode](docs/images/dashboard-dark.png) |
+
+<p>
+  <img src="docs/images/phone-today.png" width="260" alt="Today on a phone">
+  <img src="docs/images/phone-planner.png" width="260" alt="The planner on a phone, one day at a time">
+</p>
+
+## Run it
+
+You need [Node.js 24](https://nodejs.org). The database is a real PostgreSQL that comes with the project, so there is nothing else to install.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/hassanuwu/focusflow.git
+cd focusflow
+npm install
+cp .env.example .env
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the database and leave it running:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run db
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+In a second terminal, create the tables and start the app:
 
-## Learn More
+```bash
+npm run db:deploy
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open http://localhost:3000 and choose **Try it with a sample term**.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it is built
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, Recharts and GSAP.
 
-## Deploy on Vercel
+```
+prisma/schema.prisma   the data model
+src/app/(app)/         one folder per page
+src/components/        one folder per feature, ui/ is shadcn/ui
+src/lib/               logic without a database: study plan, focus score, streaks, timer
+src/server/            reading and saving data
+tests/unit, tests/e2e  logic tests and browser tests
+docs/GUIDE.md          design and code rules
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+A few decisions worth knowing:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **No accounts.** Each browser gets a private workspace, and a random key in a cookie opens it. Clearing cookies loses the workspace, so Settings can download everything. Adding a login means changing `src/server/user.ts`.
+- **Days are text, times are minutes.** "Due Friday" has no time zone. Storing `2026-12-25` instead of a moment in time keeps Friday on Friday everywhere.
+- **The timer stores when it ends, not how long is left.** That keeps it right in background tabs and after a reload.
+- **Motion shows what changed.** A list closing its gap, a bar filling. It turns off when the system asks for less motion.
+
+## Checks
+
+```bash
+npm test            # logic
+npm run typecheck
+npm run lint
+npm run test:e2e    # browser, needs npm run db and: npx playwright install chromium
+```
+
+| | |
+|---|---|
+| Unit tests | 189 |
+| Browser tests | 73, each in its own workspace |
+| Accessibility | Every page checked with axe (WCAG 2.1 A and AA), light and dark |
+
+Lighthouse on a simulated phone, production build on a local computer, December 2026:
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Welcome | 98 | 100 | 100 | 100 |
+| Today | 94 | 100 | 100 | 100 |
+| Planner | 93 | 100 | 100 | 100 |
+| Analytics | 96 | 100 | 100 | 100 |
+
+`docs/ci/check.yml` runs these checks on GitHub once it is moved to `.github/workflows/`.
