@@ -17,6 +17,9 @@ const timezoneField = z.string().refine((zone) => {
   }
 }, "Unknown time zone");
 
+// The sample term is several hundred rows. A busy server needs longer than the usual 5 seconds.
+const SETUP_LIMIT = { timeout: 20_000, maxWait: 10_000 };
+
 const startFields = z.object({ timezone: timezoneField, sample: z.boolean() });
 
 /** Makes a private workspace for this browser and opens it. */
@@ -27,7 +30,7 @@ export async function startWorkspace(input: z.input<typeof startFields>) {
     await db.$transaction(async (tx) => {
       const user = await tx.user.create({ data: { sessionToken, timezone } });
       if (sample) await addSampleData(tx, user.id, timezone);
-    });
+    }, SETUP_LIMIT);
     (await cookies()).set(SESSION_COOKIE, sessionToken, {
       httpOnly: true,
       sameSite: "lax",
@@ -52,6 +55,6 @@ export async function resetWorkspace(input: { sample: boolean }) {
       await tx.note.deleteMany(mine);
       await tx.subject.deleteMany(mine);
       if (sample) await addSampleData(tx, user.id, user.timezone);
-    });
+    }, SETUP_LIMIT);
   });
 }
