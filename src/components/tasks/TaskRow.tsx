@@ -18,6 +18,9 @@ export type TaskRowData = {
   subject: { name: string; color: string } | null;
 };
 
+/** Long enough to see the tick and the line through the title before the row leaves its list. */
+const TICK_MS = 400;
+
 /** One task: tick it, or open it when onOpen is given. */
 export function TaskRow({ task, today, onOpen }: { task: TaskRowData; today: Day; onOpen?: () => void }) {
   const [, startSaving] = useTransition();
@@ -26,12 +29,16 @@ export function TaskRow({ task, today, onOpen }: { task: TaskRowData; today: Day
   const overdue = !done && task.dueOn !== null && daysBetween(today, task.dueOn) < 0;
 
   const toggle = () => {
-    if (!done && window.matchMedia(MOTION_OK).matches) {
+    const animated = !done && window.matchMedia(MOTION_OK).matches;
+    if (animated) {
       gsap.fromTo(box.current, { scale: 0.7 }, { scale: 1, duration: 0.45, ease: "back.out(3)" });
     }
     startSaving(async () => {
       showDone(!done);
-      const result = await setTaskDone({ id: task.id, done: !done });
+      const [result] = await Promise.all([
+        setTaskDone({ id: task.id, done: !done }),
+        new Promise((resolve) => setTimeout(resolve, animated ? TICK_MS : 0)),
+      ]);
       if (!result.ok) toast.error(result.error);
     });
   };
@@ -53,7 +60,7 @@ export function TaskRow({ task, today, onOpen }: { task: TaskRowData; today: Day
             {task.subject.name}
           </span>
         )}
-        {task.dueOn && <span className={cn(overdue && "text-destructive")}>{overdue ? `Overdue, ${relativeDay(task.dueOn, today)}` : relativeDay(task.dueOn, today)}</span>}
+        <When task={task} today={today} overdue={overdue} />
         <span>{formatDuration(task.estimateMinutes)}</span>
         {task.priority === "HIGH" && !done && <span className="text-foreground">High priority</span>}
       </span>
@@ -89,4 +96,13 @@ export function TaskRow({ task, today, onOpen }: { task: TaskRowData; today: Day
       )}
     </div>
   );
+}
+
+function When({ task, today, overdue }: { task: TaskRowData; today: Day; overdue: boolean }) {
+  // "yesterday" inside a sentence, but "Mar 4" keeps its capital.
+  const inSentence = (day: Day) => relativeDay(day, today).replace(/^(Today|Yesterday)$/, (word) => word.toLowerCase());
+  if (task.completedOn) return <span>Finished {inSentence(task.completedOn)}</span>;
+  if (!task.dueOn) return null;
+  if (overdue) return <span className="text-destructive">Was due {inSentence(task.dueOn)}</span>;
+  return <span>{relativeDay(task.dueOn, today)}</span>;
 }
