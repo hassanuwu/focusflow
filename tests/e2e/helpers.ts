@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 export async function openWorkspace(page: Page, kind: "sample" | "empty" = "sample") {
   await page.goto("/");
   const name = kind === "sample" ? "Try it with a sample term" : "Start empty";
-  await page.getByRole("button", { name }).click();
+  await page.getByRole("button", { name }).first().click();
   await page.waitForURL("**/dashboard");
 }
 
