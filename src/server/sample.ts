@@ -1,5 +1,5 @@
 import "server-only";
-import { addDays, startOfWeek, weekdayOf, type Day } from "@/lib/days";
+import { addDays, nowIn, startOfWeek, weekdayOf } from "@/lib/days";
 import type { Prisma } from "@/generated/prisma/client";
 
 /** Small repeatable random numbers, so the sample looks natural but is the same every time. */
@@ -12,7 +12,8 @@ function makeRandom(seed: number) {
 }
 
 /** A believable term for a new workspace, built around today. Everything can be edited or cleared. */
-export async function addSampleData(tx: Prisma.TransactionClient, userId: string, today: Day) {
+export async function addSampleData(tx: Prisma.TransactionClient, userId: string, timezone: string) {
+  const today = nowIn(timezone).day;
   const random = makeRandom(4711);
 
   const subjects = await tx.subject.createManyAndReturn({
@@ -84,19 +85,26 @@ export async function addSampleData(tx: Prisma.TransactionClient, userId: string
   });
 
   const sessions: Prisma.FocusSessionCreateManyInput[] = [];
-  for (let back = 55; back >= 0; back--) {
+  for (let back = 55; back >= 1; back--) {
     const day = addDays(today, -back);
     const weekday = weekdayOf(day);
-    const planned = back === 0 ? 2 : weekday === 6 ? 1 : weekday === 0 ? 2 : 3 + Math.round((55 - back) / 40);
+    const planned = weekday === 6 ? 1 : weekday === 0 ? 2 : 3 + Math.round((55 - back) / 40);
     for (let i = 0; i < planned; i++) {
-      if (back > 0 && random() < 0.22) continue;
+      if (random() < 0.22) continue;
       const completed = random() > 0.12;
       sessions.push({
         userId, day, completed,
         subjectId: subjects[Math.floor(random() * subjects.length)].id,
-        startedAt: new Date(`${day}T${String(back === 0 ? i : 14 + i).padStart(2, "0")}:${String(Math.floor(random() * 50)).padStart(2, "0")}:00Z`),
+        startedAt: new Date(`${day}T${String(14 + i).padStart(2, "0")}:${String(Math.floor(random() * 50)).padStart(2, "0")}:00Z`),
         minutes: completed ? (random() > 0.7 ? 50 : 25) : 8 + Math.floor(random() * 12),
       });
+    }
+  }
+  // Today's two sessions end shortly before now, so nothing finished lies in the future.
+  for (const [minutesAgo, minutes] of [[80, 25], [40, 25]]) {
+    const startedAt = new Date(Date.now() - minutesAgo * 60_000);
+    if (nowIn(timezone, startedAt).day === today) {
+      sessions.push({ userId, day: today, startedAt, minutes, completed: true, subjectId: id.Calculus });
     }
   }
   await tx.focusSession.createMany({ data: sessions });

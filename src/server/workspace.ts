@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { nowIn } from "@/lib/days";
 import { change } from "./action";
 import { db } from "./db";
 import { addSampleData } from "./sample";
@@ -27,7 +26,7 @@ export async function startWorkspace(input: z.input<typeof startFields>) {
     const sessionToken = randomBytes(32).toString("base64url");
     await db.$transaction(async (tx) => {
       const user = await tx.user.create({ data: { sessionToken, timezone } });
-      if (sample) await addSampleData(tx, user.id, nowIn(timezone).day);
+      if (sample) await addSampleData(tx, user.id, timezone);
     });
     (await cookies()).set(SESSION_COOKIE, sessionToken, {
       httpOnly: true,
@@ -52,7 +51,7 @@ export async function resetWorkspace(input: { sample: boolean }) {
       await tx.exam.deleteMany(mine);
       await tx.note.deleteMany(mine);
       await tx.subject.deleteMany(mine);
-      if (sample) await addSampleData(tx, user.id, nowIn(user.timezone).day);
+      if (sample) await addSampleData(tx, user.id, user.timezone);
     });
   });
 }
