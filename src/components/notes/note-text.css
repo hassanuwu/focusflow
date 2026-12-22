@@ -1,0 +1,193 @@
+/* How a note reads. Sizes follow the 17px text, spacing follows its 28px line. */
+.note-text {
+  max-width: 38rem;
+  font-size: 1.0625rem;
+  line-height: 1.75rem;
+  overflow-wrap: break-word;
+}
+
+.note-text > :first-child {
+  margin-top: 0;
+}
+
+.note-text :is(p, ul, ol, blockquote, pre, .table-scroll) {
+  margin-block: 0 1.125rem;
+}
+
+.note-text strong {
+  font-weight: 500;
+}
+
+.note-text :is(.h1, .h2, .h3) {
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.note-text .h1 {
+  margin-block: 2.5rem 0.75rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+.note-text .h2 {
+  margin-block: 2.25rem 0.5rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.note-text .h3 {
+  margin-block: 1.75rem 0.25rem;
+  font-size: 1.0625rem;
+}
+
+.note-text :is(ul, ol) {
+  padding-inline-start: 1.5rem;
+}
+.note-text ul {
+  list-style: disc;
+}
+.note-text ol {
+  list-style: decimal;
+  font-variant-numeric: tabular-nums;
+}
+.note-text li {
+  padding-inline-start: 0.25rem;
+}
+.note-text li + li {
+  margin-top: 0.375rem;
+}
+.note-text li > :is(ul, ol) {
+  margin-block: 0.375rem 0;
+}
+.note-text li > p {
+  margin-bottom: 0.5rem;
+}
+.note-text li::marker {
+  color: var(--muted-foreground);
+}
+
+.note-text .contains-task-list {
+  padding-inline-start: 0;
+  list-style: none;
+}
+.note-text .task-list-item {
+  position: relative;
+  padding-inline-start: 1.875rem;
+}
+.note-text .task-list-item .contains-task-list {
+  margin-inline-start: 0;
+}
+.note-text input[type="checkbox"] {
+  position: absolute;
+  top: 0.3125rem;
+  left: 0;
+  display: grid;
+  width: 1.125rem;
+  height: 1.125rem;
+  place-content: center;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: 0.3125rem;
+  appearance: none;
+  cursor: pointer;
+}
+/* A bigger area to tap than the box itself. */
+.note-text input[type="checkbox"]::before {
+  position: absolute;
+  inset: -0.6875rem;
+  content: "";
+}
+.note-text input[type="checkbox"]:checked {
+  border-color: var(--mint);
+  background: var(--mint);
+}
+.note-text input[type="checkbox"]:checked::after {
+  width: 0.375rem;
+  height: 0.625rem;
+  border: solid var(--background);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: translateY(-1px) rotate(45deg);
+}
+.note-text input[type="checkbox"]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  outline-offset: 2px;
+}
+.note-text .task-list-item:has(> input:checked) {
+  color: var(--muted-foreground);
+}
+
+.note-text a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.note-text a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A quote is set apart by its indent and a lighter ink, with a hanging quotation mark. */
+.note-text blockquote {
+  position: relative;
+  padding-inline-start: 1.5rem;
+  color: var(--muted-foreground);
+}
+.note-text blockquote::before {
+  position: absolute;
+  top: 0.25rem;
+  left: 0;
+  font-size: 1.75rem;
+  content: "“";
+}
+.note-text blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.note-text code {
+  padding: 0.125rem 0.3125rem;
+  border-radius: 0.3125rem;
+  background: var(--muted);
+  font-family: ui-monospace, "Cascadia Code", Consolas, Menlo, monospace;
+  font-size: 0.875em;
+}
+.note-text pre {
+  padding: 0.875rem 1rem;
+  border-radius: 0.625rem;
+  background: var(--muted);
+  overflow-x: auto;
+  line-height: 1.5rem;
+}
+.note-text pre code {
+  padding: 0;
+  background: none;
+}
+
+.note-text .table-scroll {
+  overflow-x: auto;
+}
+.note-text table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+.note-text :is(th, td) {
+  padding: 0.5625rem 1.5rem 0.5625rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+.note-text th {
+  border-bottom-color: var(--input);
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.note-text hr {
+  margin-block: 2.25rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.note-text img {
+  max-width: 100%;
+  border-radius: 0.625rem;
+}
