@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
+// Every page shows one person's live data, so pages are rendered per request.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
