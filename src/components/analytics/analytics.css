@@ -1,0 +1,33 @@
+/* On a screen that is tall enough, one graph at a time takes the stage. */
+@media (min-height: 40rem) {
+  html:has([data-scenes]) {
+    scroll-snap-type: y proximity;
+  }
+  [data-scenes] > [data-scene] {
+    scroll-snap-align: start;
+  }
+  /* Without motion the graphs do not dim on their way out, so the words would lie on top of them. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-scenes] [data-controls] {
+      position: fixed;
+    }
+  }
+}
+
+/* A glass cylinder. The radii follow its width, which the range changes. */
+.tube {
+  border-radius: 50% 50% 50% 50% / 14cqw 14cqw 50cqw 50cqw;
+}
+.tube-rim {
+  height: 28cqw;
+  border-radius: 50%;
+}
+.tube-light {
+  transform: translateY(calc((1 - var(--level)) * 100%));
+}
+.tube-surface {
+  top: -14cqw;
+  height: 28cqw;
+  border-radius: 50%;
+  transform: rotate(calc(var(--tilt) * 1deg));
+}

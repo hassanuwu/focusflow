@@ -1,11 +1,10 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { EmptyState } from "@/components/common/EmptyState";
-import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import type { Day } from "@/lib/days";
 import { setHabitCheck } from "@/server/habits";
+import "./habits.css";
 import { HabitDialog } from "./HabitDialog";
 import type { Habit } from "./history";
 import { HistoryList } from "./HistoryList";
@@ -37,16 +36,17 @@ export function HabitsView({ habits: saved, today }: { habits: Habit[]; today: D
 
   return (
     <>
-      <PageHeader title="Habits">
-        {habits.length > 0 && <Button onClick={add} className="h-10 px-4">Add habit</Button>}
-      </PageHeader>
+      <h1 className="sr-only">Habits</h1>
       {habits.length === 0 ? (
-        <EmptyState title="No habits yet" text="Pick something small you want to do on set days, like reading 20 pages. Tick it here and the days add up.">
-          <Button onClick={add} className="h-10 px-4">Add habit</Button>
-        </EmptyState>
+        <div className="flex min-h-[70svh] flex-col items-center justify-center text-center">
+          <p className="text-[clamp(2.25rem,6vw,4.25rem)] leading-[1.05] font-extralight tracking-[-0.035em]">No habits yet</p>
+          <Button onClick={add} className="mt-8 h-14 rounded-full px-10 text-lg transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97]">Add habit</Button>
+        </div>
       ) : (
         <>
-          <TodayList habits={habits} today={today} onToggle={toggle} />
+          <TodayList habits={habits} today={today} onToggle={toggle}>
+            <Button variant="ghost" onClick={add} className="-mr-4 h-11 rounded-full px-4 text-base font-normal">Add habit</Button>
+          </TodayList>
           <HistoryList habits={habits} today={today} onToggle={toggle} onEdit={(habit) => setDialog({ open: true, habit })} />
         </>
       )}

@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnalyticsReport } from "@/components/analytics/AnalyticsReport";
-import { RangeLinks } from "@/components/analytics/RangeLinks";
-import { EmptyState } from "@/components/common/EmptyState";
-import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { buildReport, parseRange, periodOf } from "@/lib/analytics";
 import { db } from "@/server/db";
@@ -31,14 +28,13 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
 
   if (!first && tasks.length === 0) {
     return (
-      <>
-        <PageHeader title="Analytics" />
-        <EmptyState title="Nothing to show yet" text="After your first focus session you see here how long you study, when, and for which subject.">
-          <Button asChild className="h-10 px-4">
-            <Link href="/focus">Start a focus session</Link>
-          </Button>
-        </EmptyState>
-      </>
+      <section aria-labelledby="empty-title" className="flex min-h-[70svh] flex-col items-center justify-center text-center">
+        <h1 className="sr-only">Analytics</h1>
+        <p id="empty-title" className="text-[clamp(2.25rem,6vw,4.25rem)] leading-[1.05] font-extralight tracking-[-0.035em]">Nothing to show yet</p>
+        <Button asChild className="mt-8 h-14 rounded-full px-10 text-lg transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97]">
+          <Link href="/focus">Start a focus session</Link>
+        </Button>
+      </section>
     );
   }
 
@@ -47,9 +43,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
   });
   return (
     <>
-      <PageHeader title="Analytics">
-        <RangeLinks current={period.range} />
-      </PageHeader>
+      <h1 className="sr-only">Analytics</h1>
       <AnalyticsReport report={report} />
     </>
   );

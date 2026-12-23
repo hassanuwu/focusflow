@@ -1,0 +1,4 @@
+/* The clear part of a pane, from the left to the slanted edge at --wipe. */
+.pane-clear {
+  clip-path: polygon(0 0, calc(var(--wipe) * 150%) 0, calc(var(--wipe) * 150% - 50%) 100%, 0 100%);
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildReport, deadlines, deadlineSentence, focusSentence, goalSentence, goalWeeks, heatMap, hoursSentence, parseRange, periodOf, spanLabel,
-  startNote, studyTime, subjectSentence, subjectTotals, timeTicks, weeksBetween, type Session,
+  buildReport, deadlines, deadlineSentence, focusSentence, goalSentence, goalText, goalWeeks, heatMap, hoursSentence, lightStep, nextMark, parseRange,
+  periodOf, spanLabel, startNote, studyTime, subjectSentence, subjectTotals, tubeLevels, weeksBetween, type Session,
 } from "@/lib/analytics";
 
 const today = "2026-12-23"; // Wednesday
@@ -100,16 +100,40 @@ describe("goal by week", () => {
   });
 });
 
-describe("axis", () => {
-  it.each([[0, [0, 5]], [120, [0, 30, 60, 90, 120]], [121, [0, 60, 120, 180]], [900, [0, 240, 480, 720, 960]]])(
-    "for %i minutes", (highest, ticks) => expect(timeTicks(highest)).toEqual(ticks));
+describe("graphs", () => {
+  const bucket = (start: string, end: string, minutes: number) => ({ start, end, minutes, subjects: [] });
 
-  it("always covers the highest value", () => {
-    for (let highest = 0; highest < 20_000; highest += 37) {
-      const ticks = timeTicks(highest);
-      expect(ticks.at(-1)).toBeGreaterThanOrEqual(highest);
-      expect(ticks.length).toBeLessThanOrEqual(5);
-    }
+  it("fills the tubes in proportion and marks the goal", () => {
+    const [low, high] = tubeLevels([bucket(today, today, 60), bucket(today, today, 240)], 120);
+    expect(high.fill / low.fill).toBeCloseTo(4);
+    expect([low.notch, high.fill]).toEqual([expect.closeTo(high.fill / 2), expect.closeTo(1 / 1.06)]);
+    expect([low.reached, high.reached]).toEqual([false, true]);
+  });
+
+  it("measures a week against the goal of all its days, also a cut one", () => {
+    const [full, cut] = tubeLevels([bucket("2026-12-14", "2026-12-20", 839), bucket("2026-12-21", today, 360)], 120);
+    expect([full.reached, cut.reached]).toEqual([false, true]);
+    expect(full.notch / cut.notch).toBeCloseTo(7 / 3);
+  });
+
+  it("stays inside the glass without any focus time", () => {
+    expect(tubeLevels([bucket(today, today, 0)], 120)[0]).toMatchObject({ fill: 0, reached: false });
+  });
+
+  it("says what a day or week means for the goal", () => {
+    expect([150, 90, 120, 0].map((minutes) => goalText(bucket(today, today, minutes), 120)))
+      .toEqual(["30m over your goal", "30m short of your goal", "Exactly your goal", "2h short of your goal"]);
+    expect(goalText(bucket("2026-12-14", "2026-12-20", 700), 120)).toBe("1h 40m a day");
+  });
+
+  it("gives every window with focus some light", () => {
+    expect([0, 1, 25, 26, 75, 99, 100].map((minutes) => lightStep(minutes, 100))).toEqual([0, 1, 1, 2, 3, 4, 4]);
+  });
+
+  it("walks with the arrow keys and lets go at the edge", () => {
+    const walk = (key: string, from: number) => nextMark(key, from, 2, 3);
+    expect([walk("ArrowRight", 0), walk("ArrowDown", 1), walk("ArrowUp", 4), walk("Home", 5), walk("End", 0)]).toEqual([1, 4, 1, 0, 5]);
+    expect([walk("ArrowRight", 2), walk("ArrowLeft", 3), walk("ArrowUp", 1), walk("ArrowDown", 4), walk("a", 0)]).toEqual([null, null, null, null, null]);
   });
 
   it("names days and weeks", () => {

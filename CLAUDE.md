@@ -1,7 +1,7 @@
 @AGENTS.md
 
 # FocusFlow
-Student productivity workspace. Next.js, TypeScript, Tailwind, shadcn/ui, PostgreSQL, Prisma, Recharts, GSAP.
+Student productivity workspace. Next.js, TypeScript, Tailwind, shadcn/ui, PostgreSQL, Prisma, GSAP.
 Read `docs/GUIDE.md` before changing anything: it holds the design and code rules.
 
 - `npm run db` in its own terminal, then `npm run dev`.

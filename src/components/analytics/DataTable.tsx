@@ -1,4 +1,4 @@
-/** The numbers behind a chart. The first column names the row, the others line up on the right. */
+/** The numbers behind a graph. The first column names the row, the others line up on the right. */
 export function DataTable({
   caption, head, rows, lastIsText = false,
 }: {
@@ -7,12 +7,13 @@ export function DataTable({
   rows: (string | number)[][];
   lastIsText?: boolean;
 }) {
-  const align = (column: number) => (column === 0 ? "pr-3 text-left whitespace-nowrap" : lastIsText && column === head.length - 1 ? "pl-5 text-left md:pl-8" : "pl-3 text-right whitespace-nowrap");
+  const align = (column: number) =>
+    column === 0 ? "pr-3 text-left whitespace-nowrap" : lastIsText && column === head.length - 1 ? "pl-5 text-left md:pl-8" : "pl-3 text-right whitespace-nowrap";
   return (
-    <div className="max-h-96 overflow-auto rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50" tabIndex={0} role="region" aria-label={caption}>
+    <div className="mt-6 overflow-x-auto rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="sticky top-0 bg-background text-muted-foreground">
+        <thead className="text-muted-foreground">
           <tr>
             {head.map((name, i) => (
               <th key={name} scope="col" className={`py-2 font-normal ${align(i)}`}>{name}</th>

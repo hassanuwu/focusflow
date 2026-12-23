@@ -4,6 +4,8 @@ import { openWorkspace, watchErrors } from "./helpers";
 const today = (page: Page) => page.getByRole("region", { name: "Today" });
 const history = (page: Page) => page.getByRole("region", { name: "Last 8 weeks" });
 
+const streak = (page: Page) => today(page).getByText("in a row").locator("xpath=ancestor::p");
+
 async function addHabit(page: Page, name: string, leaveOut: string[] = []) {
   await page.getByRole("button", { name: "Add habit" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a habit" });
@@ -31,22 +33,22 @@ test("add, tick, untick, edit and delete a habit", async ({ page }) => {
   await clickAndSave(page, tick);
   await expect(tick).toBeChecked();
   await expect(today(page).getByText("1 of 1 done")).toBeVisible();
-  await expect(today(page).getByText("1 day in a row")).toBeVisible();
+  await expect(streak(page)).toHaveText("1 day in a row");
 
-  // Yesterday, from the history. The streak grows with it.
-  const days = history(page).getByRole("group", { name: "Read 20 pages, last seven days" }).getByRole("checkbox");
-  await expect(days).toHaveCount(7);
+  // Yesterday, from the history. The streak grows with it. Today is only in its own list.
+  const days = history(page).getByRole("group", { name: "Read 20 pages, the six days before today" }).getByRole("checkbox");
+  await expect(days).toHaveCount(6);
   await clickAndSave(page, days.nth(5));
-  await expect(today(page).getByText("2 days in a row")).toBeVisible();
+  await expect(streak(page)).toHaveText("2 days in a row");
   await page.reload();
   await expect(days.nth(5)).toBeChecked();
-  await expect(days.nth(6)).toBeChecked();
+  await expect(tick).toBeChecked();
 
   await clickAndSave(page, tick);
   await expect(tick).not.toBeChecked();
   await page.reload();
   await expect(tick).not.toBeChecked();
-  await expect(today(page).getByText("1 day in a row")).toBeVisible();
+  await expect(streak(page)).toHaveText("1 day in a row");
 
   await page.getByRole("button", { name: "Edit Read 20 pages" }).click();
   const edit = page.getByRole("dialog", { name: "Edit habit" });
@@ -82,7 +84,7 @@ test("a habit needs a name and a day", async ({ page }) => {
 test("the history names every day, and the server refuses a future one", async ({ page }) => {
   await openWorkspace(page);
   await page.goto("/habits");
-  const older = history(page).getByRole("group", { name: "Read 20 pages, earlier days" }).getByRole("listitem");
+  const older = history(page).getByRole("list", { name: "Read 20 pages, earlier days" }).getByRole("listitem");
   await expect(older).toHaveCount(49);
   expect((await older.allTextContents()).every((text) => /, (done|missed|not planned)$/.test(text))).toBe(true);
 
@@ -97,6 +99,31 @@ test("the history names every day, and the server refuses a future one", async (
   await tick.click();
   await expect(page.getByText("Only today and the six days before it can be ticked")).toBeVisible();
   await expect(tick).toHaveAttribute("aria-checked", before!);
+});
+
+/** How far the pane is wiped, from 0 to 1. */
+const wiped = (tick: Locator) => tick.locator("[style*='--wipe']").evaluate((pane) => Number(getComputedStyle(pane).getPropertyValue("--wipe")));
+
+test("ticking wipes the pane clear, and without motion it is clear at once", async ({ page }) => {
+  await openWorkspace(page, "empty");
+  await page.goto("/habits");
+  await addHabit(page, "Stretch");
+  const tick = today(page).getByRole("checkbox", { name: "Stretch" });
+  expect(await wiped(tick)).toBe(0);
+  await clickAndSave(page, tick);
+  await expect.poll(() => wiped(tick)).toBe(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await tick.click();
+  await expect(tick).not.toBeChecked();
+  expect(await wiped(tick)).toBe(0);
+});
+
+test("pointing at a day in the history names it", async ({ page }) => {
+  await openWorkspace(page);
+  await page.goto("/habits");
+  const row = history(page).getByRole("listitem").filter({ has: page.getByRole("button", { name: "Edit Read 20 pages" }) });
+  await row.locator("li[data-day]").last().hover();
+  await expect(row.getByText(/^\w+day, \w+ \d+, (done|missed)$/)).toBeVisible();
 });
 
 test("fits a phone without sideways scrolling", async ({ page }) => {

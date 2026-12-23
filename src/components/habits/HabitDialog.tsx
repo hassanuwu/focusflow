@@ -9,18 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/server/action";
 import { createHabit, deleteHabit, updateHabit } from "@/server/habits";
 import { WEEK_ORDER, weekdayName, type Habit } from "./history";
+import { Pane } from "./Pane";
 
 /** Adds a habit, or edits the one it is given. */
 export function HabitDialog({ habit, open, onClose }: { habit: Habit | null; open: boolean; onClose: () => void }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+      <DialogContent aria-describedby={undefined} className="glass rounded-[1.75rem] p-6 text-base ring-0 sm:max-w-md sm:p-8">
         <DialogHeader>
-          <DialogTitle>{habit ? "Edit habit" : "Add a habit"}</DialogTitle>
+          <DialogTitle className="text-3xl font-extralight tracking-[-0.03em]">{habit ? "Edit habit" : "Add a habit"}</DialogTitle>
         </DialogHeader>
         <HabitForm habit={habit} onClose={onClose} />
       </DialogContent>
@@ -48,15 +48,15 @@ function HabitForm({ habit, onClose }: { habit: Habit | null; onClose: () => voi
         event.preventDefault();
         run(() => (habit ? updateHabit({ id: habit.id, name, weekdays }) : createHabit({ name, weekdays })));
       }}
-      className="flex flex-col gap-5"
+      className="mt-2 flex flex-col gap-7"
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor="habit-name">Name</Label>
-        <Input id="habit-name" value={name} onChange={(event) => setName(event.target.value)} autoFocus autoComplete="off" placeholder="Read 20 pages" className="h-10" />
+        <Input id="habit-name" value={name} onChange={(event) => setName(event.target.value)} autoFocus autoComplete="off" placeholder="Read 20 pages" className="h-12 rounded-xl px-4 text-base md:text-base" />
       </div>
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Days</legend>
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="-mx-1 grid grid-cols-7">
           {WEEK_ORDER.map((day) => {
             const on = weekdays.includes(day);
             return (
@@ -66,12 +66,13 @@ function HabitForm({ habit, onClose }: { habit: Habit | null; onClose: () => voi
                 aria-pressed={on}
                 aria-label={weekdayName(day, "long")}
                 onClick={() => flip(day)}
-                className={cn(
-                  "h-10 rounded-lg border text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                  on ? "border-foreground bg-pane font-medium text-foreground" : "border-border text-muted-foreground hover:border-input",
-                )}
+                className="group rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {weekdayName(day, "short").slice(0, 2)}
+                <Pane
+                  done={on}
+                  text={weekdayName(day, "short").slice(0, 2)}
+                  className="h-16 text-sm transition-[translate] duration-200 group-hover:-translate-y-0.5 group-active:translate-y-0 motion-reduce:transition-none"
+                />
               </button>
             );
           })}
@@ -79,7 +80,7 @@ function HabitForm({ habit, onClose }: { habit: Habit | null; onClose: () => voi
       </fieldset>
       <div className="flex items-center justify-between gap-2">
         {habit && <DeleteButton habit={habit} disabled={saving} onDelete={() => run(() => deleteHabit({ id: habit.id }))} />}
-        <Button type="submit" className="ml-auto h-10 px-4" disabled={saving || name.trim() === "" || weekdays.length === 0}>
+        <Button type="submit" className="ml-auto h-12 rounded-full px-6 text-base" disabled={saving || name.trim() === "" || weekdays.length === 0}>
           {habit ? "Save changes" : "Add habit"}
         </Button>
       </div>
@@ -91,7 +92,7 @@ function DeleteButton({ habit, disabled, onDelete }: { habit: Habit; disabled: b
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" className="-ml-2 h-10 px-3 text-destructive hover:text-destructive" disabled={disabled}>Delete habit</Button>
+        <Button type="button" variant="ghost" className="-ml-3 h-12 rounded-full px-4 text-base font-normal text-destructive hover:text-destructive" disabled={disabled}>Delete habit</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

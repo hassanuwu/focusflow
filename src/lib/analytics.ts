@@ -119,12 +119,39 @@ export function goalWeeks(sessions: Session[], from: Day, to: Day, goalMinutes: 
   });
 }
 
-const TICK_STEPS = [5, 10, 15, 30, 60, 120, 180, 240, 300, 600, 1200, 2400];
+const daysIn = ({ start, end }: Span) => daysBetween(start, end) + 1;
 
-/** Round axis values from 0 to just above the highest value, at most five of them. */
-export function timeTicks(highest: number): number[] {
-  const step = TICK_STEPS.find((size) => highest <= size * 4) ?? Math.ceil(highest / 4 / 60) * 60;
-  return Array.from({ length: Math.max(1, Math.ceil(highest / step)) + 1 }, (_, i) => i * step);
+/** How full the tube of a day or a week is, from 0 to 1. The fullest one keeps a little air on top. */
+export function tubeLevels(buckets: StudyBucket[], goalMinutes: number): { fill: number; notch: number; reached: boolean }[] {
+  const goals = buckets.map((bucket) => goalMinutes * daysIn(bucket));
+  const full = Math.max(...goals, ...buckets.map((bucket) => bucket.minutes)) * 1.06;
+  return buckets.map(({ minutes }, i) => ({ fill: minutes / full, notch: goals[i] / full, reached: minutes >= goals[i] }));
+}
+
+/** What a day or a week means for the daily goal. */
+export function goalText(bucket: StudyBucket, goalMinutes: number): string {
+  const days = daysIn(bucket);
+  if (days > 1) return `${formatDuration(Math.round(bucket.minutes / days))} a day`;
+  const over = bucket.minutes - goalMinutes;
+  if (over === 0) return "Exactly your goal";
+  return over > 0 ? `${formatDuration(over)} over your goal` : `${formatDuration(-over)} short of your goal`;
+}
+
+/** Focus time as light in a window: 0 is dark, 4 is the brightest. Any focus at all gives some light. */
+export function lightStep(minutes: number, highest: number): number {
+  return minutes === 0 ? 0 : Math.ceil((minutes / highest) * 4);
+}
+
+const MOVES: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+
+/** Where a key leads in rows of marks. Null when the key does nothing here or leads out of the graph. */
+export function nextMark(key: string, from: number, rows: number, columns: number): number | null {
+  if (key === "Home") return 0;
+  if (key === "End") return rows * columns - 1;
+  if (!(key in MOVES)) return null;
+  const row = Math.floor(from / columns) + MOVES[key][0];
+  const column = (from % columns) + MOVES[key][1];
+  return row < 0 || row >= rows || column < 0 || column >= columns ? null : row * columns + column;
 }
 
 /** "Dec 21", or "Dec 21 to 27" for a week. */
