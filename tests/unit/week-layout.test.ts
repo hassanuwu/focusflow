@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockAt, layoutDay, moveTo, resizeTo, visibleHours } from "@/lib/week-layout";
+import { blockAt, doneShare, fullness, layoutDay, moveTo, resizeTo, shareOf, visibleHours } from "@/lib/week-layout";
 
 const item = (id: string, startMinute: number, endMinute: number) => ({ id, startMinute, endMinute });
 const places = (...items: ReturnType<typeof item>[]) => Object.fromEntries(layoutDay(items));
@@ -71,5 +71,25 @@ describe("moving and resizing", () => {
   it("adds an hour from the quarter that was clicked", () => {
     expect(blockAt(614)).toEqual({ startMinute: 600, endMinute: 660 });
     expect(blockAt(1430)).toEqual({ startMinute: 1380, endMinute: 1440 });
+  });
+});
+
+describe("what the panes show", () => {
+  it("places a minute between the first and the last hour", () => {
+    expect(shareOf(900, { startMinute: 480, endMinute: 1320 })).toBe(50);
+  });
+  it("counts overlapping time once, and is full after eight hours", () => {
+    expect(fullness([])).toBe(0);
+    expect(fullness([item("a", 600, 720), item("b", 660, 840), item("c", 660, 690)])).toBe(0.5);
+    expect(fullness([item("a", 480, 1200)])).toBe(1);
+  });
+  it("clears an item while its time passes", () => {
+    const now = { day: "2026-12-23", minute: 630 };
+    const lesson = item("a", 600, 660);
+    expect(doneShare(lesson, "2026-12-22", now)).toBe(1);
+    expect(doneShare(lesson, "2026-12-23", now)).toBe(0.5);
+    expect(doneShare(lesson, "2026-12-24", now)).toBe(0);
+    expect(doneShare(item("b", 700, 760), "2026-12-23", now)).toBe(0);
+    expect(doneShare(item("c", 500, 560), "2026-12-23", now)).toBe(1);
   });
 });

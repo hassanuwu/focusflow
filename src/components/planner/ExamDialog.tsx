@@ -26,8 +26,8 @@ export function ExamDialog({ draft, subjects, ...dialog }: DialogProps & { draft
       save={() => (id ? updateExam({ id, ...values() }) : createExam(values()))}
       remove={id ? { done: `Deleted “${before.title}”`, run: () => deleteExam({ id }), undo: () => createExam(before) } : undefined}
     >
-      <Field id="exam-title" label="Name">
-        <Input id="exam-title" value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder="Cell biology midterm" />
+      <Field id="exam-title" label="Name" big>
+        <Input id="exam-title" value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder="Which exam?" />
       </Field>
       <Field id="exam-subject" label="Subject">
         <SubjectSelect id="exam-subject" subjects={subjects} value={subjectId} onChange={setSubjectId} />

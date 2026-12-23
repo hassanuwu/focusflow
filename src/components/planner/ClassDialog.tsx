@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseTime, toTimeInput } from "@/lib/days";
 import { createClass, deleteClass, updateClass } from "@/server/planner";
-import { checkTimes, endFromMinute, endToInput, Field, FormDialog, type DialogProps } from "./FormDialog";
+import { checkTimes, endFromMinute, endToInput, Field, FormDialog, SHEET, type DialogProps } from "./FormDialog";
 import type { DialogContents, SubjectOption } from "./types";
 import { WEEKDAYS } from "./weekdays";
 
@@ -22,17 +22,17 @@ function NeedsSubject({ open, onClose, onClosed }: DialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
-        className="p-5"
+        className={SHEET}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onClosed();
         }}
       >
         <DialogHeader>
-          <DialogTitle>Add a subject first</DialogTitle>
-          <DialogDescription>Every class belongs to a subject, and you have none yet.</DialogDescription>
+          <DialogTitle className="text-[1.75rem] font-extralight tracking-[-0.02em]">Add a subject first</DialogTitle>
+          <DialogDescription className="text-base">Every class belongs to a subject, and you have none yet.</DialogDescription>
         </DialogHeader>
-        <Button asChild className="h-10 justify-self-start px-4">
+        <Button asChild className="mt-2 h-12 justify-self-start rounded-full px-6 text-base">
           <Link href="/subjects">Go to subjects</Link>
         </Button>
       </DialogContent>
@@ -60,7 +60,7 @@ function ClassForm({ draft, subjects, ...dialog }: DialogProps & { draft: ClassD
       save={() => (id ? updateClass({ id, ...values() }) : createClass(values()))}
       remove={id ? { done: `Deleted the ${subjects.find((s) => s.id === draft.subjectId)?.name} class`, run: () => deleteClass({ id }), undo: restore } : undefined}
     >
-      <Field id="class-subject" label="Subject">
+      <Field id="class-subject" label="Subject" big>
         <Select value={subjectId} onValueChange={setSubjectId}>
           <SelectTrigger id="class-subject" className="w-full">
             <SelectValue placeholder="Pick a subject" />
@@ -74,8 +74,8 @@ function ClassForm({ draft, subjects, ...dialog }: DialogProps & { draft: ClassD
           </SelectContent>
         </Select>
       </Field>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-[1.25fr_1fr_1fr]">
-        <Field id="class-weekday" label="Every" className="max-sm:col-span-2">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+        <Field id="class-weekday" label="Every" className="col-span-2">
           <Select value={String(weekday)} onValueChange={(value) => setWeekday(Number(value))}>
             <SelectTrigger id="class-weekday" className="w-full">
               <SelectValue />

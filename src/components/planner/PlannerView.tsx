@@ -1,25 +1,29 @@
 "use client";
-import { ChevronLeft, ChevronRight, Plus, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { EmptyState } from "@/components/common/EmptyState";
-import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Digits } from "@/components/common/Digits";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { addDays, daysBetween, formatDay, weekdayOf, type Day } from "@/lib/days";
+import { addDays, daysBetween, startOfWeek, weekdayOf, type Day } from "@/lib/days";
 import type { Interval } from "@/lib/study-plan";
 import { cn } from "@/lib/utils";
 import { ClassDialog } from "./ClassDialog";
-import { ExamCountdown, type CountdownExam } from "./ExamCountdown";
 import { ExamDialog } from "./ExamDialog";
+import { weekName } from "./names";
 import { StudyBlockDialog } from "./StudyBlockDialog";
 import { TimetableView } from "./TimetableView";
 import type { ClassData, DialogContents, ExamData, StudyBlockData, SubjectOption, TaskOption } from "./types";
+import { UpcomingExams, type UpcomingExam } from "./UpcomingExams";
 import { useNow } from "./useNow";
+import { useWeekSlide } from "./useWeekSlide";
 import { WeekCalendar } from "./WeekCalendar";
 
-const FIRST_EXAMS = 3;
 const NEW_TIMES = { startMinute: 960, endMinute: 1020 };
+
+/** Everything you can press in the header is a word or an arrow. */
+const word = "grid h-11 place-items-center rounded-full px-2 text-muted-foreground outline-none transition-[color,background-color,scale] duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-95 aria-expanded:text-foreground md:px-4";
+const arrow = cn(word, "w-11 px-0 hover:bg-white/10 md:px-0");
+const inline = "rounded-sm text-foreground underline decoration-white/40 underline-offset-4 outline-none transition-colors hover:decoration-white focus-visible:ring-2 focus-visible:ring-ring";
 
 export type PlannerData = {
   view: "week" | "timetable";
@@ -32,7 +36,7 @@ export type PlannerData = {
   classes: ClassData[];
   blocks: StudyBlockData[];
   exams: ExamData[];
-  upcoming: CountdownExam[];
+  upcoming: UpcomingExam[];
 };
 
 export function PlannerView({ view, monday, timezone, now: serverNow, dayHours, subjects, tasks, classes, blocks, exams, upcoming }: PlannerData) {
@@ -40,7 +44,7 @@ export function PlannerView({ view, monday, timezone, now: serverNow, dayHours, 
   const todayIndex = (weekdayOf(now.day) + 6) % 7;
   const isThisWeek = daysBetween(monday, now.day) === todayIndex;
   const [phoneDay, setPhoneDay] = useState(isThisWeek ? todayIndex : 0);
-  const [allExams, setAllExams] = useState(false);
+  const { week, leaveFor } = useWeekSlide(monday);
 
   // The dialog stays mounted while it closes. Its key makes every opening start fresh.
   const [dialog, setDialog] = useState<{ contents: DialogContents; open: boolean; key: number } | null>(null);
@@ -65,133 +69,100 @@ export function PlannerView({ view, monday, timezone, now: serverNow, dayHours, 
   };
 
   return (
-    <>
-      <div className="relative">
-        <PageHeader title={view === "week" ? "Planner" : "Timetable"} note={view === "week" ? weekLabel(monday) : "Your classes, every week"}>
-          <div className="contents print:hidden">
-            <nav aria-label="View" className="flex gap-1 md:mr-2">
-              <ViewLink href={address(monday, "week")} active={view === "week"}>Week</ViewLink>
-              <ViewLink href={address(monday, "timetable")} active={view === "timetable"}>Timetable</ViewLink>
-            </nav>
+    // The week needs more room than a page of text.
+    <div className="md:mx-[calc(50%-min(39rem,50vw-2.5rem))] print:mx-0">
+      <header className="mb-7 md:mb-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <h1 className="text-[2.5rem] leading-none font-extralight tracking-[-0.04em] max-md:w-full md:text-6xl">
             {view === "week" ? (
-              <div className="flex items-center gap-1 md:mr-2">
-                <Button asChild variant="ghost" className="size-10">
-                  <Link href={address(addDays(monday, -7), "week")} scroll={false} aria-label="Previous week">
-                    <ChevronLeft aria-hidden />
+              <>
+                <span className="sr-only">Planner, </span>
+                <Digits value={weekName(monday, now.day)} />
+              </>
+            ) : (
+              "Timetable"
+            )}
+          </h1>
+          {view === "week" ? (
+            <>
+              <div className="flex max-md:-ml-3">
+                <Link href={address(addDays(monday, -7), "week")} scroll={false} onNavigate={() => leaveFor(addDays(monday, -7))} aria-label="Previous week" className={arrow}>
+                  <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
+                </Link>
+                <Link href={address(addDays(monday, 7), "week")} scroll={false} onNavigate={() => leaveFor(addDays(monday, 7))} aria-label="Next week" className={arrow}>
+                  <ChevronRight className="size-5" strokeWidth={1.5} aria-hidden />
+                </Link>
+                {!isThisWeek && (
+                  <Link
+                    href="/planner"
+                    scroll={false}
+                    onNavigate={() => {
+                      setPhoneDay(todayIndex);
+                      leaveFor(startOfWeek(now.day));
+                    }}
+                    className={word}
+                  >
+                    This week
                   </Link>
-                </Button>
-                <Button asChild variant="outline" className="h-10 px-3">
-                  <Link href="/planner" scroll={false} onClick={() => setPhoneDay(todayIndex)}>This week</Link>
-                </Button>
-                <Button asChild variant="ghost" className="size-10">
-                  <Link href={address(addDays(monday, 7), "week")} scroll={false} aria-label="Next week">
-                    <ChevronRight aria-hidden />
-                  </Link>
-                </Button>
+                )}
               </div>
-            ) : (
-              classes.length > 0 && (
-                <Button variant="outline" className="h-10 px-3" onClick={() => window.print()}>
-                  <Printer aria-hidden />
-                  Print
-                </Button>
-              )
-            )}
-            {view === "week" ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button ref={addButton} className="h-10 px-3 max-md:absolute max-md:top-0 max-md:right-0">
-                    <Plus aria-hidden />
-                    Add
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-40 *:min-h-10 md:*:min-h-8">
-                  <DropdownMenuItem onSelect={addBlock}>Study block</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={addClass}>Class</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={addExam}>Exam</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <Button ref={addButton} className="h-10 px-3 max-md:absolute max-md:top-0 max-md:right-0" onClick={addClass}>
-                <Plus aria-hidden />
-                Add class
-              </Button>
-            )}
-          </div>
-        </PageHeader>
-      </div>
+              <div className="-mr-2 ml-auto flex md:-mr-4">
+                <Link href={address(monday, "timetable")} className={word}>Timetable</Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger ref={addButton} className={word}>Add</DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44 rounded-2xl p-1.5 *:min-h-11 *:rounded-xl *:px-3 *:text-base">
+                    <DropdownMenuItem onSelect={addBlock}>Study block</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={addClass}>Class</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={addExam}>Exam</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </>
+          ) : (
+            <div className="flex max-md:-ml-2 md:-mr-4 md:ml-auto print:hidden">
+              <Link href={address(monday, "week")} className={word}>Week</Link>
+              {classes.length > 0 && <button type="button" onClick={() => window.print()} className={word}>Print</button>}
+              <button ref={addButton} type="button" onClick={addClass} className={word}>Add class</button>
+            </div>
+          )}
+        </div>
+        {view === "week" && upcoming.length > 0 && <UpcomingExams exams={upcoming} today={now.day} />}
+        {view === "week" && nothingYet && (
+          <p className="mt-2 text-muted-foreground">
+            Nothing planned yet. Pick a free hour below, or <button type="button" onClick={addClass} className={inline}>add a class</button> that comes back every week.
+          </p>
+        )}
+        {view === "timetable" && classes.length === 0 && (
+          <p className="mt-4 text-muted-foreground">
+            No classes yet. <button type="button" onClick={addClass} className={inline}>Add your first one</button> and it shows up in every week.
+          </p>
+        )}
+      </header>
 
       {view === "timetable" ? (
-        classes.length > 0 ? (
-          <TimetableView classes={classes} subjects={subjects} onOpen={(item, from) => openDialog({ kind: "class", draft: item }, from)} />
-        ) : (
-          <EmptyState title="No classes yet" text="Add each class once. It shows up here and in every week of the planner." />
-        )
+        <TimetableView classes={classes} subjects={subjects} today={weekdayOf(now.day)} onOpen={(item, from) => openDialog({ kind: "class", draft: item }, from)} />
       ) : (
-        <div className="flex flex-col max-md:-mt-4">
-          {nothingYet && (
-            <div className="-mt-6 -mb-2 md:-mt-10">
-              <EmptyState title="Nothing planned yet" text="Add your classes once and they repeat every week. Then pick a free hour to plan study time around them.">
-                <Button variant="outline" className="h-10 px-3" onClick={addClass}>Add a class</Button>
-              </EmptyState>
-            </div>
-          )}
-          {/* On phones the day itself comes first. */}
-          {upcoming.length > 0 && (
-            <div className="max-md:order-last max-md:mt-8 md:-mt-3 md:mb-5">
-              <ExamCountdown exams={allExams ? upcoming : upcoming.slice(0, FIRST_EXAMS)} today={now.day} />
-              {upcoming.length > FIRST_EXAMS && (
-                <Button variant="ghost" className="-ml-2.5 h-10 text-muted-foreground md:h-8" onClick={() => setAllExams(!allExams)}>
-                  {allExams ? "Show fewer exams" : `Show all ${upcoming.length} exams`}
-                </Button>
-              )}
-            </div>
-          )}
-          <WeekCalendar
-            monday={monday}
-            now={now}
-            dayHours={dayHours}
-            subjects={subjects}
-            classes={classes}
-            blocks={blocks}
-            exams={exams}
-            phoneDay={phoneDay}
-            onPhoneDay={setPhoneDay}
-            onOpen={openDialog}
-          />
-          <p className="mt-4 text-sm text-muted-foreground">
-            <span className="md:hidden">Tap a free time to plan study. Hold a study block to move it, or pull its lower edge.</span>
-            <span className="max-md:hidden">Click a free time to plan study. Drag a study block to move it, or pull its lower edge to change how long it lasts.</span>
-          </p>
+        <div className="max-md:-mx-5 max-md:px-5 max-md:[overflow-x:clip]">
+          <div ref={week}>
+            <WeekCalendar
+              monday={monday}
+              now={now}
+              dayHours={dayHours}
+              subjects={subjects}
+              classes={classes}
+              blocks={blocks}
+              exams={exams}
+              phoneDay={phoneDay}
+              onPhoneDay={setPhoneDay}
+              onOpen={openDialog}
+            />
+          </div>
         </div>
       )}
 
       {dialog?.contents.kind === "block" && <StudyBlockDialog key={dialog.key} {...dialogProps} draft={dialog.contents.draft} subjects={subjects} tasks={tasks} />}
       {dialog?.contents.kind === "class" && <ClassDialog key={dialog.key} {...dialogProps} draft={dialog.contents.draft} subjects={subjects} />}
       {dialog?.contents.kind === "exam" && <ExamDialog key={dialog.key} {...dialogProps} draft={dialog.contents.draft} subjects={subjects} />}
-    </>
+    </div>
   );
-}
-
-function ViewLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex h-10 items-center rounded-lg px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-        active ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {children}
-    </Link>
-  );
-}
-
-/** "Dec 21 to 27, 2026" or "Dec 28 to Jan 3, 2027". */
-function weekLabel(monday: Day): string {
-  const sunday = addDays(monday, 6);
-  const sameMonth = monday.slice(0, 7) === sunday.slice(0, 7);
-  const last = formatDay(sunday, sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" });
-  return `${formatDay(monday, { month: "short", day: "numeric" })} to ${last}, ${sunday.slice(0, 4)}`;
 }

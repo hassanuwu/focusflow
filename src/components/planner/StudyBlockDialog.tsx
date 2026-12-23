@@ -39,8 +39,8 @@ export function StudyBlockDialog({ draft, subjects, tasks, ...dialog }: DialogPr
       save={() => (id ? updateStudyBlock({ id, ...values() }) : createStudyBlock(values()))}
       remove={id ? { done: `Deleted “${before.title}”`, run: () => deleteStudyBlock({ id }), undo: () => createStudyBlock(before) } : undefined}
     >
-      <Field id="block-title" label="Name">
-        <Input id="block-title" value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder="Practice integrals" />
+      <Field id="block-title" label="Name" big>
+        <Input id="block-title" value={title} maxLength={160} onChange={(event) => setTitle(event.target.value)} placeholder="What will you study?" />
       </Field>
       {tasks.length > 0 && (
         <Field id="block-task" label="Task (optional)">
@@ -62,8 +62,8 @@ export function StudyBlockDialog({ draft, subjects, tasks, ...dialog }: DialogPr
       <Field id="block-subject" label="Subject">
         <SubjectSelect id="block-subject" subjects={subjects} value={subjectId} onChange={setSubjectId} />
       </Field>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-[1.25fr_1fr_1fr]">
-        <Field id="block-day" label="Day" className="max-sm:col-span-2">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+        <Field id="block-day" label="Day" className="col-span-2">
           <Input id="block-day" type="date" value={day} onChange={(event) => setDay(event.target.value)} />
         </Field>
         <Field id="block-start" label="Start">

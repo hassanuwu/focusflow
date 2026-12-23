@@ -8,7 +8,9 @@ const today = nowIn("Europe/London").day;
 const monday = addDays(startOfWeek(today), 7);
 const tuesday = addDays(monday, 1);
 const thursday = addDays(monday, 3);
+// The hours an empty week draws.
 const DAY_START = 480;
+const DAY_LENGTH = 840;
 
 const column = (page: Page, day: string) => page.getByTestId(`day-${day}`);
 const block = (page: Page, title: string) => page.getByRole("button", { name: new RegExp(`^Study block, ${title}`) });
@@ -20,10 +22,15 @@ async function openNextWeek(page: Page, kind: "sample" | "empty" = "empty") {
   await page.waitForLoadState("networkidle");
 }
 
+/** How many pixels these minutes take in the week. */
+async function tall(page: Page, day: string, minutes: number) {
+  return ((await column(page, day).boundingBox())!.height * minutes) / DAY_LENGTH;
+}
+
 /** The first click can come before the page is awake, so it tries again. */
 async function openAt(page: Page, day: string, minute: number) {
   await expect(async () => {
-    await column(page, day).click({ position: { x: 60, y: minute - DAY_START } });
+    await column(page, day).click({ position: { x: 60, y: await tall(page, day, minute - DAY_START) } });
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 1500 });
   }).toPass();
 }
@@ -76,7 +83,7 @@ test("drags a block to another day and time, and it stays there", async ({ page 
   await openNextWeek(page);
   await addBlockAt(page, tuesday, 600, "Essay");
   const width = (await column(page, tuesday).boundingBox())!.width;
-  await drag(page, block(page, "Essay"), { x: width * 2, y: 122 });
+  await drag(page, block(page, "Essay"), { x: width * 2, y: await tall(page, tuesday, 122) });
   const moved = column(page, thursday).getByRole("button", { name: "Study block, Essay, Thursday, 12:00 to 13:00" });
   await expect(moved).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -93,7 +100,9 @@ test("Escape cancels a drag", async ({ page }) => {
   await page.mouse.move(box.x + 20, box.y + 10);
   await page.mouse.down();
   await page.mouse.move(box.x + 20, box.y + 90, { steps: 5 });
+  await expect(page.getByTestId("lifted")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByTestId("lifted")).toHaveCount(0);
   await page.mouse.up();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(block(page, "Essay")).toHaveAccessibleName(/10:00 to 11:00/);
@@ -102,7 +111,7 @@ test("Escape cancels a drag", async ({ page }) => {
 test("changes the length by dragging the lower edge", async ({ page }) => {
   await openNextWeek(page);
   await addBlockAt(page, tuesday, 600, "Essay");
-  await drag(page, column(page, tuesday).locator("[data-resize]"), { x: 0, y: 47 });
+  await drag(page, column(page, tuesday).locator("[data-resize]"), { x: 0, y: await tall(page, tuesday, 45) });
   await expect(block(page, "Essay")).toHaveAccessibleName(/10:00 to 11:45/);
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.waitForLoadState("networkidle");
@@ -158,7 +167,9 @@ test("adds a class and shows it in the week and the timetable", async ({ page })
   await expect(column(page, thursday).getByRole("button", { name: "Class, English, 15:00 to 16:15, Library" })).toBeVisible();
 
   await page.getByRole("link", { name: "Timetable" }).click();
-  await expect(page.getByRole("row", { name: /^15:00/ }).getByRole("button")).toContainText("Library");
+  const thursdays = page.getByRole("region", { name: "Thursday" });
+  await expect(thursdays.getByRole("button", { name: /^15:00/ })).toContainText("English");
+  await expect(thursdays.getByRole("button", { name: /^15:00/ })).toContainText("Library, until 16:15");
   noErrors();
 });
 
@@ -171,9 +182,12 @@ test("printing keeps only the timetable", async ({ page }) => {
   await page.getByRole("button", { name: "Print" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
   await page.emulateMedia({ media: "print" });
-  await expect(page.getByRole("table")).toBeVisible();
-  await expect(page.getByRole("complementary")).toBeHidden();
+  await expect(page.getByRole("region", { name: "Monday" })).toBeVisible();
+  for (const nav of await page.getByRole("navigation", { includeHidden: true }).all()) await expect(nav).toBeHidden();
+  await expect(page.getByTestId("window")).toBeHidden();
   await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
+  const ink = await page.getByRole("heading", { name: "Timetable" }).evaluate((title) => [getComputedStyle(title).color, getComputedStyle(document.body).backgroundColor]);
+  expect(ink).toEqual(["rgb(0, 0, 0)", "rgb(255, 255, 255)"]);
 });
 
 test("a class needs a subject first", async ({ page }) => {
@@ -192,17 +206,38 @@ test("adds an exam and counts down to it", async ({ page }) => {
   await field(page, "Day").fill(addDays(today, 20));
   await field(page, "Start (optional)").fill(toTimeInput(570));
   await page.getByRole("button", { name: "Add exam" }).click();
+  await page.getByRole("button", { name: "Physics final in 20 days" }).click();
   const countdown = page.getByRole("list", { name: "Upcoming exams" }).getByRole("link", { name: /Physics final/ });
-  await expect(countdown).toContainText("20 days");
+  await expect(countdown).toContainText("in 20 days");
   await countdown.click();
   await page.waitForURL(`**/planner?week=${startOfWeek(addDays(today, 20))}`);
   await expect(page.getByRole("button", { name: /^Exam, Physics final/ })).toBeVisible();
+});
+
+test("a block shows its end and its subject when you reach it with the keyboard", async ({ page }) => {
+  await openNextWeek(page, "sample");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Study block" }).click();
+  await field(page, "Name").fill("Essay");
+  await field(page, "Day").fill(thursday);
+  await field(page, "Subject").click();
+  await page.getByRole("option", { name: "History" }).click();
+  await page.getByRole("button", { name: "Add study block" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(block(page, "Essay").getByText("History")).toBeHidden();
+  await expect(async () => {
+    await page.keyboard.press("Tab");
+    await expect(block(page, "Essay")).toBeFocused({ timeout: 100 });
+  }).toPass();
+  await expect(block(page, "Essay").getByText("History")).toBeVisible();
+  await expect(block(page, "Essay").getByText("to 17:00")).toBeVisible();
 });
 
 test("walks through the weeks and shows now on today", async ({ page }) => {
   await openWorkspace(page);
   await page.goto("/planner");
   await expect(column(page, today)).toBeVisible();
+  await expect(page.getByRole("link", { name: "This week" })).toHaveCount(0);
   await page.getByRole("link", { name: "Next week" }).click();
   await page.waitForURL(`**/planner?week=${monday}`);
   await expect(column(page, monday)).toBeVisible();
@@ -237,7 +272,7 @@ test.describe("on a phone", () => {
   test("holding a block moves it, swiping over it scrolls the page", async ({ page }) => {
     await openNextWeek(page);
     await page.locator(`button[data-day="${tuesday}"]`).tap();
-    await column(page, tuesday).tap({ position: { x: 60, y: 120 } });
+    await column(page, tuesday).tap({ position: { x: 60, y: await tall(page, tuesday, 125) } });
     await field(page, "Name").fill("Essay");
     await page.getByRole("button", { name: "Add study block" }).tap();
     await expect(block(page, "Essay")).toBeVisible();
@@ -258,7 +293,7 @@ test.describe("on a phone", () => {
     };
 
     const scrolled = await page.evaluate(() => window.scrollY);
-    await swipe(60, 450);
+    await swipe(await tall(page, tuesday, 60), 450);
     await expect(block(page, "Essay")).toHaveAccessibleName(/11:00 to 12:00/);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
 
