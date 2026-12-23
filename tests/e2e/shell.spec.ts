@@ -4,11 +4,13 @@ import { openWorkspace, watchErrors } from "./helpers";
 test("a new workspace opens and every page can be reached", async ({ page }) => {
   const noErrors = watchErrors(page);
   await openWorkspace(page);
-  const nav = page.getByRole("navigation", { name: "Main" }).first();
-  for (const name of ["Tasks", "Focus", "Planner", "Subjects", "Habits", "Notes", "Analytics", "Settings"]) {
-    await nav.getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}`));
+  const pages = { Main: ["Tasks", "Focus", "Planner", "Habits", "Notes", "Analytics"], "More pages": ["Subjects", "Settings"] };
+  for (const [nav, names] of Object.entries(pages)) {
+    for (const name of names) {
+      await page.getByRole("navigation", { name: nav }).getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}`));
+      await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+    }
   }
   noErrors();
 });

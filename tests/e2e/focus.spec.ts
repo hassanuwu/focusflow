@@ -9,7 +9,7 @@ const startMinutesAgo = (page: Page, minutes: number) => page.clock.install({ ti
 const clock = (page: Page) => page.getByRole("timer");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const sessions = (page: Page) => page.getByRole("region", { name: "Today" }).getByRole("listitem");
-const sidebarTimer = (page: Page) => page.getByRole("complementary").getByRole("link", { name: /^(Focus|Break|Long break).*\d+:\d\d/ });
+const barTimer = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Focus timer, \d+:\d\d$/ });
 
 async function openFocus(page: Page, kind: "sample" | "empty" = "empty") {
   await openWorkspace(page, kind);
@@ -27,7 +27,7 @@ test("start, pause, reload and resume keep the right time", async ({ page }) => 
   await startMinutesAgo(page, 60);
   await openFocus(page);
   await expect(clock(page)).toHaveText("25:00");
-  await expect(sidebarTimer(page)).toHaveCount(0);
+  await expect(barTimer(page)).toHaveCount(0);
 
   await page.keyboard.press("Space");
   await expect(button(page, "Pause")).toBeVisible();
@@ -78,18 +78,18 @@ test("a finished session is saved once, then its task can be marked done", async
   noErrors();
 });
 
-test("the sidebar counts on another page and saves the session from there", async ({ page }) => {
+test("the bar counts on another page and saves the session from there", async ({ page }) => {
   await startMinutesAgo(page, 26);
   await openFocus(page);
   await button(page, "Start focus").click();
-  await page.getByRole("complementary").getByRole("link", { name: "Habits" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Habits" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Habits" })).toBeVisible();
-  await expect(sidebarTimer(page)).toContainText(/24:\d\d/);
+  await expect(barTimer(page)).toContainText(/24:\d\d/);
   await expect(page).toHaveTitle(/^24:\d\d · Habits/);
 
   await page.clock.fastForward(25 * MIN);
   await expect(page.getByText("Focus session finished")).toBeVisible();
-  await expect(sidebarTimer(page)).toHaveCount(0);
+  await expect(barTimer(page)).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("focusflow:timer")!).unsaved.length)).toBe(0);
   await page.goto("/focus");
   await expect(sessions(page)).toHaveCount(1);
@@ -100,7 +100,7 @@ test("two tabs that see the same session end save it once", async ({ page, conte
   await openFocus(page);
   const second = await context.newPage();
   await second.goto("/dashboard");
-  await expect(second.getByRole("complementary")).toBeVisible();
+  await expect(second.getByRole("navigation", { name: "Main" })).toBeVisible();
   // A session that began 25 minutes ago and ends in two seconds, seen by both tabs.
   await page.evaluate((MIN) => {
     const endsAt = Date.now() + 2000;
@@ -111,7 +111,7 @@ test("two tabs that see the same session end save it once", async ({ page, conte
   }, MIN);
   await expect(page.getByRole("heading", { level: 1, name: "Long break" })).toBeVisible();
   await expect(sessions(page)).toHaveCount(1);
-  await expect(second.getByRole("complementary").getByRole("link", { name: /\d:\d\d/ })).toHaveCount(0);
+  await expect(barTimer(second)).toHaveCount(0);
   await page.reload();
   await expect(sessions(page)).toHaveCount(1);
 });

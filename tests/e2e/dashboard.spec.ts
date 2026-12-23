@@ -27,9 +27,23 @@ test("the plan fits the chosen time and can be added to the day", async ({ page 
 test("ticking a task due today raises the focus score", async ({ page }) => {
   await openWorkspace(page);
   const score = page.getByRole("region", { name: "Focus score" });
-  await expect(score.getByText("1 of 3 done")).toBeVisible();
+  await expect(score.getByText("1 of 3 done", { exact: false })).toBeVisible();
   await page.getByRole("checkbox", { name: "Read chapter 11 on gene expression" }).click();
-  await expect(score.getByText("2 of 3 done")).toBeVisible();
+  await expect(score.getByText("2 of 3 done", { exact: false })).toBeVisible();
+});
+
+test("Start begins a session on the task that is up next", async ({ page }) => {
+  await openWorkspace(page);
+  const next = page.getByRole("region", { name: "Next up" });
+  await expect(next).toContainText("Read chapter 11 on gene expression");
+  await next.getByRole("button", { name: "Start" }).click();
+  await expect(page).toHaveURL(/\/focus$/);
+  await expect(page.getByRole("timer")).toHaveText(/^24:5\d$/);
+  await expect(page.getByRole("combobox", { name: "What to work on" })).toContainText("Read chapter 11");
+  // The window clears while you study, and the controls leave until you move.
+  await expect(page.locator("html[data-quiet]")).toBeAttached({ timeout: 6000 });
+  await page.mouse.move(200, 200);
+  await expect(page.locator("html[data-quiet]")).toHaveCount(0);
 });
 
 test("an empty workspace explains itself and fits a phone", async ({ page }) => {

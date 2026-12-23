@@ -25,10 +25,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const examDays = exam ? daysBetween(today.day, exam.day) : 0;
 
   return (
-    <div className="space-y-16 md:space-y-20">
+    <div className="space-y-24">
       <DayGlass done={Math.min(1, today.focusMinutes / today.goalMinutes)} />
       <h1 className="sr-only">Today, {formatDay(today.day, { weekday: "long", month: "long", day: "numeric" })}</h1>
-      <div className="flex min-h-[calc(100dvh-13rem)] flex-col justify-between gap-12 md:min-h-[calc(100dvh-17rem)]">
+      <div className="flex min-h-[calc(100dvh-10rem)] flex-col justify-between gap-12 md:min-h-[calc(100dvh-14rem)]">
         <div className="my-auto">
           <NextUp task={next} reason={reason} lengths={today.lengths} />
         </div>

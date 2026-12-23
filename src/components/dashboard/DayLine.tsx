@@ -60,7 +60,7 @@ export function DayLine({
             >
               <div
                 className={cn(
-                  "flex h-full flex-col justify-center overflow-hidden rounded-xl text-[0.8125rem] leading-tight sm:px-3",
+                  "flex h-full flex-col justify-center overflow-hidden rounded-xl text-xs leading-tight sm:px-1.5 lg:px-2",
                   item.endMinute <= nowMinute ? "text-muted-foreground ring-1 ring-white/12 ring-inset" : item.kind === "exam" ? "bg-foreground text-background" : "bg-white/16",
                 )}
               >

@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useEffectEvent, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useTransition } from "react";
 import { toast } from "sonner";
 import type { SubjectOption } from "@/components/common/SubjectSelect";
 import { Digits } from "@/components/common/Digits";
 import { Button } from "@/components/ui/button";
+import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import {
   endEarly, formatClock, NEW_TIMER, phaseMinutes, prepareWork, skipBreak, statusOf, toggle, updateTimer, useSecondsLeft, useTimer,
 } from "@/lib/timer";
@@ -58,7 +59,21 @@ export function FocusTimer({ lengths, tasks, subjects, openTaskId }: {
   }, [openTaskId]);
 
   const underAMinute = seconds !== null && timer.minutes * 60 - seconds < 60;
-  useQuiet(status === "running" && inFocus);
+  const studying = status === "running" && inFocus;
+  useQuiet(studying);
+
+  // Pressing Start is the moment: the numbers come out of the dark while the rain begins.
+  const digits = useRef<HTMLParagraphElement>(null);
+  const wasStudying = useRef(true);
+  useGSAP(
+    () => {
+      if (studying && !wasStudying.current && window.matchMedia(MOTION_OK).matches) {
+        gsap.fromTo(digits.current, { scale: 0.86, opacity: 0.2 }, { scale: 1, opacity: 1, duration: 1.4, ease: "expo.out", clearProps: "scale,opacity" });
+      }
+      if (stored) wasStudying.current = studying;
+    },
+    { dependencies: [studying, stored !== undefined] },
+  );
 
   return (
     <section aria-label="Timer" className="@container relative flex min-h-[calc(100dvh-2rem)] flex-col items-center justify-center pb-24 text-center md:-mt-16">
@@ -73,6 +88,7 @@ export function FocusTimer({ lengths, tasks, subjects, openTaskId }: {
       <p
         // The letters are taller than their line, so they would catch clicks meant for the select above.
         role="timer"
+        ref={digits}
         className={cn(
           "pointer-events-none py-[0.08em] leading-none font-extralight tracking-[-0.055em] whitespace-nowrap transition-opacity duration-700",
           minutes < 100 ? "text-[min(38cqw,17rem,42dvh)]" : "text-[min(31cqw,15rem,38dvh)]",
