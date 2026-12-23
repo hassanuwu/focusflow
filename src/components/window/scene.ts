@@ -116,6 +116,12 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
   return shader;
 }
 
+/** Milliseconds between pictures: smooth, calmer, and one a second for devices that cannot keep up. */
+const PACES = [32, 80, 1000];
+/** A device is too slow when screen frames take this long on average. A healthy one needs 17 or less. */
+const SLOW_FRAME = 34;
+const FRAMES_TO_JUDGE = 45;
+
 /** Draws the window. mood.rain, mood.light and mood.clear (all 0 to 1) can be animated from outside. */
 export function openWindow(canvas: HTMLCanvasElement, options: { still: boolean }) {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
@@ -154,6 +160,7 @@ export function openWindow(canvas: HTMLCanvasElement, options: { still: boolean 
   };
 
   const paint = () => {
+    if (rain.canvas.width === 0) return;
     rain.draw();
     upload(2, rain.canvas);
     gl.uniform1f(lightAt, mood.light);
@@ -163,6 +170,8 @@ export function openWindow(canvas: HTMLCanvasElement, options: { still: boolean 
 
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = canvas;
+    // Hidden, for example while printing. The next resize paints again.
+    if (width === 0 || height === 0) return;
     canvas.width = width;
     canvas.height = height;
     gl.viewport(0, 0, width, height);
@@ -178,10 +187,19 @@ export function openWindow(canvas: HTMLCanvasElement, options: { still: boolean 
 
   let frame = 0;
   let last = 0;
+  let pace = 0;
+  let judged = { frames: 0, since: 0 };
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
+    judged.frames += 1;
+    if (judged.since === 0) judged.since = now;
+    if (judged.frames === FRAMES_TO_JUDGE) {
+      const average = (now - judged.since) / FRAMES_TO_JUDGE;
+      if (average > SLOW_FRAME && pace < PACES.length - 1) pace += 1;
+      judged = { frames: 0, since: 0 };
+    }
     // 30 pictures a second look the same for rain and leave the graphics chip half idle.
-    if (now - last < 32) return;
+    if (now - last < PACES[pace]) return;
     const seconds = Math.min(0.05, (now - last) / 1000);
     last = now;
     rain.intensity = mood.rain;
@@ -190,6 +208,7 @@ export function openWindow(canvas: HTMLCanvasElement, options: { still: boolean 
   };
   const play = () => {
     cancelAnimationFrame(frame);
+    judged = { frames: 0, since: 0 };
     if (!options.still && !document.hidden) frame = requestAnimationFrame(loop);
   };
   play();
