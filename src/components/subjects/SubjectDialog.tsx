@@ -1,10 +1,10 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { ConfirmDelete } from "@/components/tasks/ConfirmDelete";
+import { Answer, BigLine, GlassDialog, PLAIN_FIELD } from "@/components/tasks/GlassDialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { createSubject, updateSubject, type SubjectInput } from "@/server/subjects";
+import { createSubject, deleteSubject, updateSubject, type SubjectInput } from "@/server/subjects";
 
 export type SubjectDetails = { id: string; name: string; teacher: string | null };
 
@@ -15,12 +15,9 @@ type Props = {
 
 export function SubjectDialog({ open, onOpenChange, ...props }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:max-w-md">
-        <DialogTitle>{props.subject ? "Edit subject" : "New subject"}</DialogTitle>
-        <SubjectForm {...props} onClose={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <GlassDialog title={props.subject ? "Edit subject" : "New subject"} open={open} onOpenChange={onOpenChange}>
+      <SubjectForm {...props} onClose={() => onOpenChange(false)} />
+    </GlassDialog>
   );
 }
 
@@ -44,29 +41,45 @@ function SubjectForm({ subject, onClose }: Props & { onClose: () => void }) {
       onClose();
     });
 
+  const remove = (deleted: SubjectDetails) =>
+    startSaving(async () => {
+      const result = await deleteSubject({ id: deleted.id });
+      if (result && !result.ok) toast.error(result.error);
+    });
+
   return (
     <form
-      className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         save(new FormData(event.currentTarget));
       }}
     >
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-name`}>Name</Label>
-        <Input
-          id={`${id}-name`} name="name" defaultValue={subject?.name} required maxLength={60} autoFocus autoComplete="off"
-          aria-invalid={error !== null} aria-describedby={error ? `${id}-error` : undefined} onChange={() => setError(null)} className="h-10"
+      <div className="pr-10">
+        <BigLine
+          id={`${id}-name`} name="name" aria-label="Name" placeholder="Chemistry" defaultValue={subject?.name} required maxLength={60}
+          aria-invalid={error !== null} aria-describedby={error ? `${id}-error` : undefined} onChange={() => setError(null)}
         />
-        {error && <p id={`${id}-error`} role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-teacher`}>Teacher</Label>
-        <Input id={`${id}-teacher`} name="teacher" defaultValue={subject?.teacher ?? ""} maxLength={80} autoComplete="off" className="h-10" />
+      {error && <p id={`${id}-error`} role="alert" className="mt-2 text-destructive">{error}</p>}
+      <div className="mt-7">
+        <Answer label="Teacher" htmlFor={`${id}-teacher`}>
+          <input id={`${id}-teacher`} name="teacher" defaultValue={subject?.teacher ?? ""} maxLength={80} autoComplete="off" className={PLAIN_FIELD} />
+        </Answer>
       </div>
-      <Button type="submit" className="mt-1 ml-auto h-10 px-4" disabled={saving}>
-        {saving ? "Saving" : subject ? "Save changes" : "Add subject"}
-      </Button>
+      <div className="mt-7 flex items-center gap-2">
+        {subject && (
+          <ConfirmDelete
+            label="Delete subject"
+            title={`Delete ${subject.name}?`}
+            text="Its tasks, notes, exams and focus time stay, without a subject. Its classes are removed from your timetable."
+            disabled={saving}
+            onConfirm={() => remove(subject)}
+          />
+        )}
+        <Button type="submit" className="ml-auto h-12 rounded-full px-7 text-base transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97]" disabled={saving}>
+          {saving ? "Saving" : subject ? "Save changes" : "Add subject"}
+        </Button>
+      </div>
     </form>
   );
 }

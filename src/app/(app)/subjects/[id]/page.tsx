@@ -1,16 +1,15 @@
-import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { EmptyState } from "@/components/common/EmptyState";
 import { FocusWeek } from "@/components/subjects/FocusWeek";
 import { SubjectActions } from "@/components/subjects/SubjectActions";
+import { ClearIn } from "@/components/tasks/ClearIn";
 import { NewTaskButton } from "@/components/tasks/NewTaskButton";
 import { TaskList } from "@/components/tasks/TaskList";
 import { taskSelect } from "@/components/tasks/taskSelect";
-import { formatDay, formatTime, nowIn, relativeDay } from "@/lib/days";
-import { countdown, weekMinutes, weekRange } from "@/lib/subject-view";
+import { formatDay, formatTime, nowIn, relativeDay, type Day } from "@/lib/days";
+import { daysLeft, weekMinutes, weekRange } from "@/lib/subject-view";
 import { groupByTime } from "@/lib/task-view";
 import { db } from "@/server/db";
 import { getToday, getUser } from "@/server/user";
@@ -53,115 +52,109 @@ export default async function SubjectPage({ params }: Props) {
   // The whole page is about this subject, so the rows do not repeat its name.
   const groups = groupByTime(tasks.map((task) => ({ ...task, subject: null })), day);
 
+  const [nextExam, ...laterExams] = exams;
+
   return (
-    <>
-      <Link
-        href="/subjects"
-        className="mb-3 -ml-1.5 inline-flex h-10 items-center gap-1 rounded-lg pr-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        Subjects
-      </Link>
-      <header className="mb-10 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0">
-          <h1 className="flex items-baseline gap-3 text-2xl font-medium tracking-tight">
-            <span className="min-w-0 break-words">{subject.name}</span>
-          </h1>
-          {subject.teacher && <p className="mt-1 pl-6 text-sm break-words text-muted-foreground">{subject.teacher}</p>}
+    <ClearIn>
+      <header>
+        <h1 data-clear="frost" className="text-[clamp(3.25rem,12vw,7rem)] leading-[0.95] font-extralight tracking-[-0.05em] break-words">{subject.name}</h1>
+        <div data-clear className="mt-4 flex flex-wrap items-center gap-x-6">
+          {subject.teacher && <p className="min-w-0 break-words text-muted-foreground">{subject.teacher}</p>}
+          <SubjectActions subject={subject} />
         </div>
-        <SubjectActions subject={subject} />
       </header>
 
-      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="min-w-0">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 className="text-lg font-medium">Open tasks</h2>
-            <NewTaskButton subjects={subjects} subjectId={subject.id} variant="outline" />
-          </div>
-          {groups.length === 0 ? (
-            <EmptyState title="No open tasks" text={`Nothing left to do for ${subject.name}.`} />
+      <div className="mt-14 grid gap-x-16 gap-y-12 md:mt-20 md:grid-cols-2 md:items-end">
+        <section aria-label="Exams" data-clear>
+          {nextExam ? (
+            <>
+              <p className="text-6xl leading-none font-extralight tracking-[-0.04em]">{daysLeft(nextExam.day, day)}</p>
+              <p className="mt-3 break-words">{nextExam.title}</p>
+              <p className="break-words text-muted-foreground tabular-nums">{examPlace(nextExam)}</p>
+              {laterExams.length > 0 && (
+                <ul className="mt-4 text-muted-foreground tabular-nums">
+                  {laterExams.map((exam) => (
+                    <li key={exam.id} className="break-words">{exam.title}, {examPlace(exam)}</li>
+                  ))}
+                </ul>
+              )}
+            </>
           ) : (
-            <TaskList groups={groups} today={day} subjects={subjects} />
+            <QuietLink href="/planner">Plan an exam</QuietLink>
           )}
-        </div>
-
-        <div className="grid content-start gap-10 sm:max-lg:grid-cols-2">
-          <Part title="Focus this week">
-            <FocusWeek week={week} today={day} />
-          </Part>
-          <Part title="Upcoming exams">
-            {exams.length === 0 ? (
-              <Nothing>No exam planned. Add one in the <TextLink href="/planner">planner</TextLink>.</Nothing>
-            ) : (
-              <ul className="grid gap-4">
-                {exams.map((exam) => (
-                  <li key={exam.id} className="text-sm">
-                    <p className="flex justify-between gap-4">
-                      <span className="min-w-0 break-words">{exam.title}</span>
-                      <span className="shrink-0 tabular-nums">{countdown(exam.day, day)}</span>
-                    </p>
-                    <p className="mt-0.5 text-muted-foreground tabular-nums">
-                      {formatDay(exam.day, { weekday: "short", month: "short", day: "numeric" })}
-                      {exam.startMinute !== null && ` at ${formatTime(exam.startMinute)}`}
-                      {exam.room && `, ${exam.room}`}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Part>
-          <Part title="Classes">
-            {classes.length === 0 ? (
-              <Nothing>No class times yet. Add them in the <TextLink href="/planner">planner</TextLink>.</Nothing>
-            ) : (
-              <ul className="grid gap-2 text-sm">
-                {[...classes].sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7)).map((slot) => (
-                  <li key={slot.id} className="grid grid-cols-[2.75rem_6.5rem_minmax(0,1fr)] tabular-nums">
-                    <span>{WEEKDAYS[slot.weekday]}</span>
-                    <span>{formatTime(slot.startMinute)} to {formatTime(slot.endMinute)}</span>
-                    <span className="break-words text-muted-foreground">{slot.room}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Part>
-          <Part title="Recent notes">
-            {notes.length === 0 ? (
-              <Nothing>No notes yet. Write one in <TextLink href="/notes">notes</TextLink>.</Nothing>
-            ) : (
-              <ul className="-my-2">
-                {notes.map((note) => (
-                  <li key={note.id}>
-                    <Link href={`/notes?note=${note.id}`} className="group flex min-h-10 items-center justify-between gap-4 rounded-lg text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                      <span className="min-w-0 truncate underline-offset-4 group-hover:underline">{note.title || "Untitled"}</span>
-                      <span className="shrink-0 text-muted-foreground tabular-nums">{relativeDay(nowIn(user.timezone, note.updatedAt).day, day)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Part>
+        </section>
+        <div data-clear>
+          <FocusWeek week={week} today={day} />
         </div>
       </div>
-    </>
+
+      <section aria-labelledby="subject-tasks" className="mt-16 md:mt-20">
+        <h2 id="subject-tasks" className="sr-only">Open tasks</h2>
+        {groups.length === 0 ? (
+          <p data-clear className="text-[1.375rem] font-light">No open tasks</p>
+        ) : (
+          <TaskList groups={groups} today={day} subjects={subjects} names="margin" />
+        )}
+        <div className="mt-6 md:ml-32">
+          <NewTaskButton subjects={subjects} subjectId={subject.id} />
+        </div>
+      </section>
+
+      <div className="mt-16 grid gap-x-16 gap-y-12 md:mt-20 md:grid-cols-2">
+        <section aria-labelledby="subject-notes">
+          <h2 id="subject-notes" className="mb-2 text-muted-foreground">Notes</h2>
+          {notes.length === 0 ? (
+            <QuietLink href="/notes">Write a note</QuietLink>
+          ) : (
+            <ul>
+              {notes.map((note) => (
+                <li key={note.id}>
+                  <Link
+                    href={`/notes?note=${note.id}`}
+                    className="group/note flex min-h-11 items-center gap-4 rounded-xl text-[1.375rem] font-light tracking-[-0.015em] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="min-w-0 truncate transition-transform duration-300 ease-out motion-safe:group-hover/note:translate-x-2">{note.title || "Untitled"}</span>
+                    <span className="shrink-0 text-sm font-normal tracking-normal text-muted-foreground transition-opacity duration-200 md:opacity-0 md:group-hover/note:opacity-100 md:group-focus-visible/note:opacity-100">
+                      {relativeDay(nowIn(user.timezone, note.updatedAt).day, day)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section aria-labelledby="subject-classes">
+          <h2 id="subject-classes" className="mb-2 text-muted-foreground">Classes</h2>
+          {classes.length === 0 ? (
+            <QuietLink href="/planner?view=timetable">Add class times</QuietLink>
+          ) : (
+            <ul>
+              {[...classes].sort((a, b) => ((a.weekday + 6) % 7) - ((b.weekday + 6) % 7)).map((slot) => (
+                <li key={slot.id} className="flex min-h-11 flex-wrap items-center gap-x-4 tabular-nums">
+                  <span className="text-[1.375rem] font-light tracking-[-0.015em]">{WEEKDAYS[slot.weekday]} {formatTime(slot.startMinute)}</span>
+                  <span className="text-sm break-words text-muted-foreground">to {formatTime(slot.endMinute)}{slot.room && `, ${slot.room}`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </ClearIn>
   );
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-function Part({ title, children }: { title: string; children: React.ReactNode }) {
+/** "Tue, Dec 29 at 10:00, Hall 1" */
+function examPlace({ day, startMinute, room }: { day: Day; startMinute: number | null; room: string | null }): string {
+  const date = formatDay(day, { weekday: "short", month: "short", day: "numeric" });
+  return [startMinute === null ? date : `${date} at ${formatTime(startMinute)}`, room].filter(Boolean).join(", ");
+}
+
+function QuietLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <section>
-      <h2 className="mb-3 border-b pb-2 text-sm font-medium">{title}</h2>
+    <Link href={href} className="-ml-3 inline-flex h-11 items-center rounded-full px-3 text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
       {children}
-    </section>
+    </Link>
   );
-}
-
-function Nothing({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
-}
-
-function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return <Link href={href} className="text-foreground underline underline-offset-4">{children}</Link>;
 }

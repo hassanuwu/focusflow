@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { EmptyState } from "@/components/common/EmptyState";
-import { PageHeader } from "@/components/common/PageHeader";
 import { NewSubjectButton } from "@/components/subjects/NewSubjectButton";
+import { SubjectNames } from "@/components/subjects/SubjectNames";
+import { ClearIn } from "@/components/tasks/ClearIn";
 import { formatDuration } from "@/lib/days";
 import { countdown, weekRange } from "@/lib/subject-view";
-import { cn } from "@/lib/utils";
 import { db } from "@/server/db";
 import { getToday } from "@/server/user";
 
@@ -17,7 +15,7 @@ export default async function SubjectsPage() {
     db.subject.findMany({
       where: { userId: user.id },
       select: {
-        id: true, name: true, teacher: true,
+        id: true, name: true,
         _count: { select: { tasks: { where: { completedOn: null } } } },
         exams: { where: { day: { gte: day } }, orderBy: [{ day: "asc" }, { startMinute: "asc" }], take: 1, select: { title: true, day: true } },
       },
@@ -27,48 +25,27 @@ export default async function SubjectsPage() {
   ]);
   const minutes = new Map(focus.map((row) => [row.subjectId, row._sum.minutes ?? 0]));
 
-  return (
-    <>
-      <PageHeader title="Subjects">
-        <NewSubjectButton />
-      </PageHeader>
-      {subjects.length === 0 ? (
-        <EmptyState title="No subjects yet" text="Add one for each class you take. Tasks, notes, exams and focus time can then be sorted by subject." />
-      ) : (
-        <ul className="divide-y border-y">
-          {subjects.map((subject) => {
-            const exam = subject.exams[0];
-            const open = subject._count.tasks;
-            const focused = minutes.get(subject.id);
-            return (
-              <li key={subject.id}>
-                <Link
-                  href={`/subjects/${subject.id}`}
-                  className="group grid gap-x-6 gap-y-1 rounded-lg py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:grid-cols-[minmax(0,1.3fr)_8rem_10rem_minmax(0,1.2fr)] md:items-baseline"
-                >
-                  <span className="min-w-0">
-                    <span className="flex items-baseline gap-2.5 font-medium">
-                      <span className="min-w-0 break-words underline-offset-4 group-hover:underline">{subject.name}</span>
-                    </span>
-                    {subject.teacher && <span className="mt-0.5 block pl-5 text-sm break-words text-muted-foreground">{subject.teacher}</span>}
-                  </span>
-                  <span className="flex flex-wrap gap-x-4 pl-5 text-sm tabular-nums md:contents">
-                    <span>{open === 0 ? <Quiet>No open tasks</Quiet> : `${open} open ${open === 1 ? "task" : "tasks"}`}</span>
-                    <span>{focused ? `${formatDuration(focused)} this week` : <Quiet>No focus this week</Quiet>}</span>
-                  </span>
-                  <span className={cn("min-w-0 pl-5 text-sm break-words md:pl-0", !exam && "max-md:hidden")}>
-                    {exam ? <>{exam.title} <Quiet>{countdown(exam.day, day)}</Quiet></> : <Quiet>No exam planned</Quiet>}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </>
-  );
-}
+  const names = subjects.map(({ id, name, exams: [exam], _count }) => {
+    const focused = minutes.get(id);
+    const tasks = _count.tasks === 0 ? "No open tasks" : `${_count.tasks} open ${_count.tasks === 1 ? "task" : "tasks"}`;
+    return {
+      id, name,
+      exam: exam ? `${exam.title} ${countdown(exam.day, day)}` : null,
+      work: focused ? `${tasks}, ${formatDuration(focused)} this week` : tasks,
+    };
+  });
 
-function Quiet({ children }: { children: React.ReactNode }) {
-  return <span className="text-muted-foreground">{children}</span>;
+  return (
+    <ClearIn className="grid gap-6 md:min-h-[calc(100dvh-16rem)] md:content-center">
+      <h1 className="sr-only">Subjects</h1>
+      {names.length === 0 ? (
+        <p data-clear="frost" className="text-5xl leading-none font-extralight tracking-[-0.04em] md:text-6xl">No subjects yet</p>
+      ) : (
+        <SubjectNames subjects={names} />
+      )}
+      <div data-clear>
+        <NewSubjectButton />
+      </div>
+    </ClearIn>
+  );
 }

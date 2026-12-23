@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmptyState } from "@/components/common/EmptyState";
-import { PageHeader } from "@/components/common/PageHeader";
+import type { SubjectOption } from "@/components/common/SubjectSelect";
+import { ClearIn } from "@/components/tasks/ClearIn";
 import { NewTaskButton } from "@/components/tasks/NewTaskButton";
 import { TaskFilterBar } from "@/components/tasks/TaskFilterBar";
 import { TaskList } from "@/components/tasks/TaskList";
 import { taskSelect } from "@/components/tasks/taskSelect";
 import { Button } from "@/components/ui/button";
 import type { Prisma } from "@/generated/prisma/client";
-import { groupByTime, NO_SUBJECT, readFilters, tasksHref, type TaskFilters } from "@/lib/task-view";
+import { ALL_TASKS, groupByTime, isNarrowed, NO_SUBJECT, readFilters, tasksHref, type TaskFilters } from "@/lib/task-view";
 import { db } from "@/server/db";
 import { getToday } from "@/server/user";
 
@@ -45,39 +45,50 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
       take: done ? DONE_LIMIT : undefined,
     }),
   ]);
-  const newSubjectId = subjects.some((subject) => subject.id === filters.subject) ? filters.subject : null;
 
   return (
     <>
-      <PageHeader title="Tasks">
-        <NewTaskButton subjects={subjects} subjectId={newSubjectId} variant="default" />
-      </PageHeader>
+      <h1 className="sr-only">Tasks</h1>
       <TaskFilterBar filters={filters} subjects={subjects} />
       {tasks.length === 0 ? (
-        <NoTasks filters={filters} />
+        <NoTasks filters={filters} subjects={subjects} />
       ) : (
-        <TaskList groups={done ? [{ title: "Finished", tasks }] : groupByTime(tasks, day)} today={day} subjects={subjects} />
+        <ClearIn key={filters.view}>
+          <div data-finished={done || undefined}>
+            <TaskList groups={done ? [{ title: "Done", tasks }] : groupByTime(tasks, day)} today={day} subjects={subjects} names="big" />
+          </div>
+        </ClearIn>
       )}
       {done && tasks.length === DONE_LIMIT && (
-        <p className="border-t py-4 text-sm text-muted-foreground">These are the latest {DONE_LIMIT}. Search to find older ones.</p>
+        <p className="text-muted-foreground">These are the latest {DONE_LIMIT}. Search to find older ones.</p>
       )}
     </>
   );
 }
 
-function NoTasks({ filters }: { filters: TaskFilters }) {
-  if (filters.q || filters.subject || filters.priority) {
+function NoTasks({ filters, subjects }: { filters: TaskFilters; subjects: SubjectOption[] }) {
+  if (isNarrowed(filters)) {
     return (
-      <EmptyState title="No tasks match" text="Try another word, or look through all of them.">
-        <Button variant="outline" className="h-10 px-3 md:h-9" asChild>
-          <Link href={tasksHref({ view: filters.view, subject: null, priority: null, q: "" })} replace>Clear filters</Link>
+      <Empty text="No tasks match">
+        <Button variant="ghost" className="glass h-11 rounded-full px-5 text-base font-normal" asChild>
+          <Link href={tasksHref({ ...ALL_TASKS, view: filters.view })} replace>Clear filters</Link>
         </Button>
-      </EmptyState>
+      </Empty>
     );
   }
-  return filters.view === "done" ? (
-    <EmptyState title="Nothing finished yet" text="Tick a task and it moves here." />
-  ) : (
-    <EmptyState title="No open tasks" text="Add homework, reading or anything else you need to get done. With a due date it lands in the right week." />
+  if (filters.view === "done") return <Empty text="Nothing done yet" />;
+  return (
+    <Empty text="No open tasks">
+      <NewTaskButton subjects={subjects} subjectId={null} />
+    </Empty>
+  );
+}
+
+function Empty({ text, children }: { text: string; children?: React.ReactNode }) {
+  return (
+    <div className="grid justify-items-start gap-8">
+      <p className="max-w-[calc(100%-7.5rem)] text-5xl leading-none font-extralight tracking-[-0.04em] text-balance md:text-6xl">{text}</p>
+      {children}
+    </div>
   );
 }

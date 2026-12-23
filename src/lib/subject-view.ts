@@ -8,6 +8,18 @@ export function countdown(day: Day, today: Day): string {
   return `in ${distance} days`;
 }
 
+/** The same as the big thing on a page: "Today", "1 day", "6 days". */
+export function daysLeft(day: Day, today: Day): string {
+  const distance = daysBetween(today, day);
+  if (distance === 0) return "Today";
+  return distance === 1 ? "1 day" : `${distance} days`;
+}
+
+/** One lit window for every 25 minutes. A short session still gets one. */
+export function litPanes(minutes: number): number {
+  return minutes === 0 ? 0 : Math.max(1, Math.round(minutes / 25));
+}
+
 /** Focus minutes for each day of this week, Monday first. */
 export function weekMinutes(sessions: { day: Day; minutes: number }[], today: Day): { day: Day; minutes: number }[] {
   return daysFrom(startOfWeek(today), 7).map((day) => ({

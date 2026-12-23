@@ -1,10 +1,8 @@
 "use client";
-import { Plus } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { BigLine, GlassDialog } from "@/components/tasks/GlassDialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { formatDuration, relativeDay, type Day } from "@/lib/days";
 import { parseCapture } from "@/lib/quick-capture";
 import { createTask } from "@/server/tasks";
@@ -12,20 +10,6 @@ import { createTask } from "@/server/tasks";
 const OPEN_EVENT = "focusflow:capture";
 export function openQuickCapture() {
   window.dispatchEvent(new Event(OPEN_EVENT));
-}
-
-export function QuickCaptureButton() {
-  return (
-    <button
-      type="button"
-      onClick={openQuickCapture}
-      className="flex h-9 items-center gap-3 rounded-lg border border-white/15 px-3 text-sm outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#ffffff]"
-    >
-      <Plus className="size-4" aria-hidden />
-      Add task
-      <kbd className="ml-auto font-sans text-xs text-muted-foreground">C</kbd>
-    </button>
-  );
 }
 
 type Subject = { id: string; name: string };
@@ -40,7 +24,7 @@ export function QuickCapture({ today, subjects }: { today: Day; subjects: Subjec
     const show = () => setOpen(true);
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      const typing = target.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=menu], [role=listbox]");
+      const typing = target.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]");
       if (event.key.toLowerCase() !== "c" || typing || event.ctrlKey || event.metaKey || event.altKey) return;
       event.preventDefault();
       show();
@@ -68,42 +52,45 @@ export function QuickCapture({ today, subjects }: { today: Day; subjects: Subjec
       setOpen(false);
     });
 
+  // Only what the line says, so nothing you did not ask for looks chosen. The time is always there, because a plan needs it.
+  const understood = [
+    task.dueOn && relativeDay(task.dueOn, today),
+    subject?.name,
+    task.priority !== "MEDIUM" && `${task.priority === "HIGH" ? "High" : "Low"} priority`,
+    task.title ? formatDuration(task.estimateMinutes) : null,
+  ].filter((part) => typeof part === "string");
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="top-[22%] translate-y-0 sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Add a task</DialogTitle>
-          <DialogDescription>Add a day, #subject, !high or 45m anywhere in the line.</DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (task.title && !saving) save();
-          }}
-        >
-          <Input
-            autoFocus
+    <GlassDialog title="Add a task" open={open} onOpenChange={setOpen} className="top-[24%] translate-y-0 sm:max-w-2xl">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (task.title && !saving) save();
+        }}
+      >
+        <div className="pr-10">
+          <BigLine
             value={text}
             onChange={(event) => setText(event.target.value)}
             aria-label="Task"
-            placeholder="Lab report friday #biology !high 45m"
-            className="h-11 text-base"
+            aria-describedby="capture-hint"
+            placeholder="Lab report friday"
           />
-          <div className="mt-3 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground" aria-live="polite">
-            <span>{task.dueOn ? relativeDay(task.dueOn, today) : "No due date"}</span>
-            {subject && (
-              <span className="flex items-center gap-1.5">
-                {subject.name}
-              </span>
-            )}
-            <span>{{ LOW: "Low", MEDIUM: "Medium", HIGH: "High" }[task.priority]} priority</span>
-            <span>{formatDuration(task.estimateMinutes)}</span>
-            <Button type="submit" size="lg" className="ml-auto" disabled={!task.title || saving}>
+        </div>
+        <p id="capture-hint" className={text ? "sr-only" : "mt-5 text-muted-foreground"}>Add a day, #subject, !high or 45m.</p>
+        <div className={text ? "mt-5 flex min-h-12 flex-wrap items-center gap-x-5 gap-y-2" : "sr-only"}>
+          <p className="flex flex-wrap gap-x-5 text-lg" aria-live="polite">
+            {understood.map((part) => (
+              <span key={part} className="animate-in fade-in slide-in-from-top-3 duration-300 ease-out motion-reduce:animate-none">{part}</span>
+            ))}
+          </p>
+          {task.title && (
+            <Button type="submit" className="ml-auto h-12 rounded-full px-7 text-base transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97]" disabled={saving}>
               {saving ? "Adding" : "Add task"}
             </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+          )}
+        </div>
+      </form>
+    </GlassDialog>
   );
 }

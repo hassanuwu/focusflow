@@ -5,6 +5,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
+// These two buttons do not merge their classes, so the pill has to insist.
+const PILL = "h-11! rounded-full! px-5! text-base! font-normal!";
+
 /** A delete button that first says what will be lost. */
 export function ConfirmDelete({
   label, title, text, disabled, onConfirm,
@@ -18,18 +21,18 @@ export function ConfirmDelete({
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" className="h-10 px-3 text-destructive hover:text-destructive md:h-9" disabled={disabled}>
+        <Button type="button" variant="ghost" className="-ml-4 h-11 rounded-full px-4 text-base font-normal text-destructive hover:text-destructive" disabled={disabled}>
           {label}
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent className="glass! rounded-3xl p-6 data-[size=default]:sm:max-w-md">
         <AlertDialogHeader>
-          <AlertDialogTitle className="break-words">{title}</AlertDialogTitle>
-          <AlertDialogDescription>{text}</AlertDialogDescription>
+          <AlertDialogTitle className="text-2xl font-light tracking-[-0.02em] break-words">{title}</AlertDialogTitle>
+          <AlertDialogDescription className="text-base">{text}</AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="h-10 px-3 md:h-9">Keep it</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" className="h-10 px-3 md:h-9" onClick={onConfirm}>
+        <AlertDialogFooter className="border-0 bg-transparent">
+          <AlertDialogCancel variant="ghost" className={PILL}>Keep it</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" className={PILL} onClick={onConfirm}>
             {label}
           </AlertDialogAction>
         </AlertDialogFooter>

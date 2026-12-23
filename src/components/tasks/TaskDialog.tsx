@@ -3,13 +3,11 @@ import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { SubjectSelect, type SubjectOption } from "@/components/common/SubjectSelect";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { PRIORITIES } from "@/lib/task-view";
+import { cn } from "@/lib/utils";
 import { createTask, deleteTask, updateTask, type TaskInput } from "@/server/tasks";
 import { ConfirmDelete } from "./ConfirmDelete";
+import { Answer, BigLine, GlassDialog, PLAIN_FIELD } from "./GlassDialog";
 import type { TaskDetails } from "./taskSelect";
 
 type Props = {
@@ -22,12 +20,9 @@ type Props = {
 
 export function TaskDialog({ open, onOpenChange, ...props }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:max-w-lg">
-        <DialogTitle>{props.task ? "Edit task" : "New task"}</DialogTitle>
-        <TaskForm {...props} onClose={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    <GlassDialog title={props.task ? "Edit task" : "New task"} open={open} onOpenChange={onOpenChange}>
+      <TaskForm {...props} onClose={() => onOpenChange(false)} />
+    </GlassDialog>
   );
 }
 
@@ -68,36 +63,37 @@ function TaskForm({ task, subjects, newSubjectId, onClose }: Props & { onClose: 
 
   return (
     <form
-      className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         save(new FormData(event.currentTarget));
       }}
     >
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-title`}>Title</Label>
-        <Input id={`${id}-title`} name="title" defaultValue={task?.title} required maxLength={160} autoFocus autoComplete="off" className="h-10" />
+      <div className="pr-10">
+        <BigLine name="title" aria-label="Title" placeholder="What needs doing?" defaultValue={task?.title} required maxLength={160} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="grid min-w-0 gap-1.5 *:data-[slot=select-trigger]:h-10">
-          <Label htmlFor={`${id}-subject`}>Subject</Label>
-          <SubjectSelect id={`${id}-subject`} subjects={subjects} value={subjectId} onChange={setSubjectId} />
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <Label htmlFor={`${id}-due`}>Due date</Label>
-          <Input id={`${id}-due`} name="dueOn" type="date" defaultValue={task?.dueOn ?? ""} className="h-10" />
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <fieldset className="min-w-0">
-          <legend className="mb-1.5 text-sm leading-none font-medium">Priority</legend>
-          <div className="flex h-10 gap-0.5 rounded-lg bg-muted p-0.5">
+      <div className="mt-7 grid gap-1">
+        <Answer label="Due" htmlFor={`${id}-due`}>
+          <input id={`${id}-due`} name="dueOn" type="date" defaultValue={task?.dueOn ?? ""} className={cn(PLAIN_FIELD, "w-fit")} />
+        </Answer>
+        <Answer label="Subject" htmlFor={`${id}-subject`}>
+          <div className="*:data-[slot=select-trigger]:h-11 *:data-[slot=select-trigger]:w-fit *:data-[slot=select-trigger]:max-w-full *:data-[slot=select-trigger]:rounded-xl *:data-[slot=select-trigger]:border-0 *:data-[slot=select-trigger]:bg-transparent *:data-[slot=select-trigger]:px-3 *:data-[slot=select-trigger]:text-base *:data-[slot=select-trigger]:hover:bg-white/8">
+            <SubjectSelect id={`${id}-subject`} subjects={subjects} value={subjectId} onChange={setSubjectId} />
+          </div>
+        </Answer>
+        <Answer label="Minutes" htmlFor={`${id}-estimate`}>
+          <input
+            id={`${id}-estimate`} name="estimate" type="number" inputMode="numeric" required min={5} max={600}
+            defaultValue={task?.estimateMinutes ?? 30} className={cn(PLAIN_FIELD, "w-24 tabular-nums")}
+          />
+        </Answer>
+        <fieldset className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center">
+          <legend className="float-left py-2.5 text-muted-foreground">Priority</legend>
+          <div className="flex">
             {PRIORITIES.map(({ value, label }) => (
               <label
                 key={value}
-                className="relative grid flex-1 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-3 has-focus-visible:ring-ring/50 dark:has-checked:bg-input"
+                className="grid h-11 cursor-pointer place-items-center rounded-full px-3 text-muted-foreground transition-colors duration-200 hover:text-foreground has-checked:bg-white/12 has-checked:px-4 has-checked:text-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
               >
                 <input type="radio" name="priority" value={value} defaultChecked={value === (task?.priority ?? "MEDIUM")} className="sr-only" />
                 {label}
@@ -105,35 +101,27 @@ function TaskForm({ task, subjects, newSubjectId, onClose }: Props & { onClose: 
             ))}
           </div>
         </fieldset>
-        <div className="grid gap-1.5">
-          <Label htmlFor={`${id}-estimate`}>Minutes needed</Label>
-          <Input
-            id={`${id}-estimate`} name="estimate" type="number" inputMode="numeric" required min={5} max={600}
-            defaultValue={task?.estimateMinutes ?? 30} className="h-10 tabular-nums"
+        <Answer label="Details" htmlFor={`${id}-details`}>
+          <textarea
+            id={`${id}-details`} name="details" defaultValue={task?.details ?? ""} maxLength={2000}
+            className={cn(PLAIN_FIELD, "field-sizing-content max-h-48 w-full resize-none py-2.5")}
           />
-        </div>
+        </Answer>
       </div>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-details`}>Details</Label>
-        <Textarea id={`${id}-details`} name="details" defaultValue={task?.details ?? ""} maxLength={2000} className="max-h-48 min-h-20" />
-      </div>
+      {error && <p role="alert" className="mt-4 text-destructive">{error}</p>}
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-7 flex items-center gap-2">
         {task && (
-          <div className="-ml-3">
-            <ConfirmDelete
-              label="Delete task"
-              title={`Delete “${task.title}”?`}
-              text="Study time planned for it is removed too. Focus time you already logged stays."
-              disabled={saving}
-              onConfirm={() => remove(task)}
-            />
-          </div>
+          <ConfirmDelete
+            label="Delete task"
+            title={`Delete “${task.title}”?`}
+            text="Study time planned for it is removed too. Focus time you already logged stays."
+            disabled={saving}
+            onConfirm={() => remove(task)}
+          />
         )}
-        <Button type="submit" className="ml-auto h-10 px-4" disabled={saving}>
+        <Button type="submit" className="ml-auto h-12 rounded-full px-7 text-base transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97]" disabled={saving}>
           {saving ? "Saving" : task ? "Save changes" : "Add task"}
         </Button>
       </div>

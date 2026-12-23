@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByTime, readFilters, tasksHref } from "@/lib/task-view";
+import { ALL_TASKS, groupByTime, isNarrowed, readFilters, tasksHref } from "@/lib/task-view";
 
 describe("groupByTime", () => {
   const today = "2026-12-23"; // a Wednesday
@@ -33,5 +33,12 @@ describe("filters in the address", () => {
     const none = readFilters({ view: "x", priority: "urgent", q: ["a", "b"] });
     expect(none).toEqual({ view: "open", subject: null, priority: null, q: "" });
     expect(tasksHref(none)).toBe("/tasks");
+  });
+
+  it("knows when the list leaves something out", () => {
+    expect(isNarrowed(ALL_TASKS)).toBe(false);
+    expect(isNarrowed({ ...ALL_TASKS, view: "done", q: "  " })).toBe(false);
+    expect(isNarrowed({ ...ALL_TASKS, priority: "LOW" })).toBe(true);
+    expect(isNarrowed({ ...ALL_TASKS, q: "lab" })).toBe(true);
   });
 });

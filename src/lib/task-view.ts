@@ -18,6 +18,13 @@ export type TaskFilters = {
   q: string;
 };
 
+export const ALL_TASKS: TaskFilters = { view: "open", subject: null, priority: null, q: "" };
+
+/** True when the list leaves something out. */
+export function isNarrowed({ subject, priority, q }: TaskFilters): boolean {
+  return subject !== null || priority !== null || q.trim() !== "";
+}
+
 type Query = Record<string, string | string[] | undefined>;
 
 export function readFilters(query: Query): TaskFilters {
