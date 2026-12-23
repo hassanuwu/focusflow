@@ -24,15 +24,16 @@ function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
   applyEdit(field, edit);
 }
 
-export function WritingArea({ body, onChange }: { body: string; onChange: (body: string) => void }) {
+export function WritingArea({ ref, body, onChange }: { ref: React.Ref<HTMLTextAreaElement>; body: string; onChange: (body: string) => void }) {
   return (
     <textarea
+      ref={ref}
       value={body}
       aria-label="Note"
       placeholder={"Start writing.\n\n# Heading\n- List\n- [ ] Task\n**Bold** with Ctrl+B, _italic_ with Ctrl+I"}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onKeyDown}
-      className="block field-sizing-content min-h-[55dvh] w-full max-w-[38rem] resize-none bg-transparent text-[1.0625rem] leading-7 outline-none placeholder:text-muted-foreground"
+      className="block field-sizing-content min-h-[45dvh] w-full resize-none bg-transparent text-[1.0625rem] leading-[1.875rem] outline-none placeholder:text-muted-foreground"
     />
   );
 }

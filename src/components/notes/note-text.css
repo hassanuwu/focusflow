@@ -1,8 +1,7 @@
-/* How a note reads. Sizes follow the 17px text, spacing follows its 28px line. */
+/* How a note reads. Sizes follow the 17px text, spacing follows its 30px line. */
 .note-text {
-  max-width: 38rem;
   font-size: 1.0625rem;
-  line-height: 1.75rem;
+  line-height: 1.875rem;
   overflow-wrap: break-word;
 }
 
@@ -19,23 +18,24 @@
 }
 
 .note-text :is(.h1, .h2, .h3) {
-  font-weight: 500;
-  letter-spacing: -0.012em;
+  font-weight: 300;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .note-text .h1 {
   margin-block: 2.5rem 0.75rem;
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: 1.75rem;
+  line-height: 2.125rem;
 }
 .note-text .h2 {
   margin-block: 2.25rem 0.5rem;
-  font-size: 1.25rem;
-  line-height: 1.75rem;
+  font-size: 1.375rem;
+  line-height: 1.875rem;
 }
 .note-text .h3 {
   margin-block: 1.75rem 0.25rem;
   font-size: 1.0625rem;
+  font-weight: 500;
 }
 
 .note-text :is(ul, ol) {
@@ -75,40 +75,49 @@
 .note-text .task-list-item .contains-task-list {
   margin-inline-start: 0;
 }
+/* A task is a small window: frosted while it is open, white when it is done. */
 .note-text input[type="checkbox"] {
   position: absolute;
   top: 0.3125rem;
   left: 0;
-  display: grid;
-  width: 1.125rem;
-  height: 1.125rem;
-  place-content: center;
-  border: 1.5px solid var(--muted-foreground);
-  border-radius: 0.3125rem;
+  width: 0.875rem;
+  height: 1.25rem;
+  border-radius: 0.1875rem;
+  background: var(--pane);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
   appearance: none;
   cursor: pointer;
 }
-/* A bigger area to tap than the box itself. */
+/* A bigger area to tap than the pane itself. */
 .note-text input[type="checkbox"]::before {
   position: absolute;
-  inset: -0.6875rem;
+  inset: -0.625rem -0.8125rem;
   content: "";
 }
-.note-text input[type="checkbox"]:checked {
-  border-color: var(--foreground);
+/* The light comes up from the sill, like the glass on the Focus page. */
+.note-text input[type="checkbox"]::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--foreground);
+  content: "";
+  transform: scaleY(0);
+  transform-origin: bottom;
 }
 .note-text input[type="checkbox"]:checked::after {
-  width: 0.375rem;
-  height: 0.625rem;
-  border: solid var(--background);
-  border-width: 0 2px 2px 0;
-  content: "";
-  transform: translateY(-1px) rotate(45deg);
+  transform: none;
 }
 .note-text input[type="checkbox"]:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note-text .task-list-item {
+    transition: color 450ms;
+  }
+  .note-text input[type="checkbox"]::after {
+    transition: transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
 }
 .note-text .task-list-item:has(> input:checked) {
   color: var(--muted-foreground);

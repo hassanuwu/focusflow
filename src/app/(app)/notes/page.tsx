@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { EmptyState } from "@/components/common/EmptyState";
 import { NewNoteButton } from "@/components/notes/NewNoteButton";
 import { NoteEditor } from "@/components/notes/NoteEditor";
-import { NoteList, type NoteListItem } from "@/components/notes/NoteList";
-import { NoteSearch } from "@/components/notes/NoteSearch";
+import type { NoteListItem } from "@/components/notes/NoteList";
+import { NotesDrawer } from "@/components/notes/NotesDrawer";
+import { NotesPanel } from "@/components/notes/NotesPanel";
 import { ResumeDrafts } from "@/components/notes/ResumeDrafts";
+import { Button } from "@/components/ui/button";
 import { nowIn, relativeDay } from "@/lib/days";
+import { notesAddress } from "@/lib/note-address";
 import { excerpt, markMatches, searchTerms } from "@/lib/note-search";
-import { cn } from "@/lib/utils";
 import { db } from "@/server/db";
 import { getToday } from "@/server/user";
 
@@ -49,8 +52,6 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     }),
   ]);
 
-  // Wide screens always show a note. Phones show the list until one is picked.
-  const open = askedId ? asked : (notes[0] ?? null);
   const items: NoteListItem[] = notes.map((note) => ({
     id: note.id,
     title: markMatches(note.title || "Untitled", terms),
@@ -59,54 +60,48 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     edited: relativeDay(nowIn(user.timezone, note.updatedAt).day, day),
     subject: note.subject,
   }));
-  const isEmpty = items.length === 0 && !query && !askedId;
 
   return (
-    <div className="md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:gap-10">
+    <>
       <ResumeDrafts />
-      <section
-        aria-label="All notes"
-        className={cn("md:sticky md:top-9 md:flex md:max-h-[calc(100dvh-4.5rem)] md:flex-col", askedId && "max-md:hidden")}
-      >
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-medium tracking-tight">Notes</h1>
-          {!isEmpty && <NewNoteButton />}
-        </div>
-        {!isEmpty && <NoteSearch query={query} />}
-        {items.length > 0 && <NoteList items={items} openId={open?.id ?? null} picked={askedId !== null} query={query} />}
-        {items.length === 0 && query && (
-          <p className="py-6 text-sm text-muted-foreground">No note has “{query.trim()}” in it. Try fewer words.</p>
-        )}
-        {isEmpty && (
-          <EmptyState title="No notes yet" text="Keep what you want to find again: a formula, a summary of a reading, a question for class.">
-            <NewNoteButton />
-          </EmptyState>
-        )}
-      </section>
-
-      <section aria-label="Open note" className={cn("min-w-0 md:min-h-[calc(100dvh-6.25rem)] md:border-l md:pl-10", !askedId && "max-md:hidden", isEmpty && "md:border-transparent")}>
-        {open && (
+      <h1 className="sr-only">Notes</h1>
+      {!askedId && (items.length > 0 || query) && (
+        <section aria-label="All notes">
+          <NotesPanel items={items} openId={null} query={query} />
+        </section>
+      )}
+      {!askedId && items.length === 0 && !query && (
+        <EmptyState title="No notes yet" text="A formula, a summary, a question for class.">
+          <NewNoteButton />
+        </EmptyState>
+      )}
+      {asked && (
+        // One tall sheet that goes past the bottom of the window. The glass is a layer of its own, so the text does not move or fade with it.
+        <section aria-label="Open note" className="relative isolate -mx-3 -mt-4 -mb-32 min-h-[calc(100dvh-1rem)] max-w-[46rem] px-5 pt-4 pb-40 md:mx-auto md:mt-0 md:-mb-36 md:min-h-[calc(100dvh-6rem)] md:px-16">
+          <div className="glass absolute inset-0 -z-10 rounded-t-[1.75rem] animate-in fade-in-0 slide-in-from-bottom-10 duration-700 ease-out motion-reduce:animate-none" aria-hidden />
+          <NotesDrawer items={items} openId={asked.id} query={query} />
           <NoteEditor
-            key={open.id}
+            key={asked.id}
             note={{
-              id: open.id,
-              title: open.title,
-              body: open.body,
-              updatedAt: open.updatedAt.getTime(),
-              pinned: open.pinned,
-              subjectId: open.subjectId,
+              id: asked.id,
+              title: asked.title,
+              body: asked.body,
+              updatedAt: asked.updatedAt.getTime(),
+              pinned: asked.pinned,
+              subjectId: asked.subjectId,
             }}
             subjects={subjects}
             query={query}
-            picked={askedId !== null}
           />
-        )}
-        {askedId && !asked && (
-          <EmptyState title="This note is gone" text="It was deleted, or the link belongs to another workspace.">
-            <NewNoteButton />
-          </EmptyState>
-        )}
-      </section>
-    </div>
+        </section>
+      )}
+      {askedId && !asked && (
+        <EmptyState title="This note is gone" text="It was deleted, or the link belongs to another workspace.">
+          <Button asChild className="h-11 rounded-full px-5">
+            <Link href={notesAddress(null, query)}>See all notes</Link>
+          </Button>
+        </EmptyState>
+      )}
+    </>
   );
 }

@@ -1,5 +1,4 @@
 "use client";
-import { Plus } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,7 @@ export function NewNoteButton() {
   const [creating, startCreating] = useTransition();
   return (
     <Button
-      className="h-10 px-3 md:h-9"
+      className="h-11 rounded-full px-5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97]"
       disabled={creating}
       onClick={() =>
         startCreating(async () => {
@@ -19,7 +18,6 @@ export function NewNoteButton() {
         })
       }
     >
-      <Plus aria-hidden />
       New note
     </Button>
   );

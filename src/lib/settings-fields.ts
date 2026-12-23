@@ -50,3 +50,22 @@ export const timerFields = z.object({
 export function endTimeInput(minute: number): string {
   return toTimeInput(minute % MIDNIGHT);
 }
+
+/** Checks what was typed and takes out what is wrong, so one bad field does not keep the others from being saved. */
+export function keepValid<V extends Record<string, string>>(schema: z.ZodType<unknown, V>, saved: V, edits: Partial<V>) {
+  const good: Partial<V> = { ...edits };
+  const errors: Partial<Record<keyof V, string>> = {};
+  for (;;) {
+    const values: V = { ...saved, ...good };
+    const checked = schema.safeParse(values);
+    if (checked.success) return { values, errors };
+    const wrong = checked.error.issues.map((issue) => {
+      const key = issue.path[0] as keyof V;
+      errors[key] ??= issue.message;
+      return key;
+    });
+    // What is wrong was not typed just now: two saved and typed values do not fit together.
+    if (!wrong.some((key) => key in good)) return { values: saved, errors };
+    for (const key of wrong) delete good[key];
+  }
+}

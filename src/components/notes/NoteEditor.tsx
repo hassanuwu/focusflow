@@ -1,13 +1,10 @@
 "use client";
-import { ArrowLeft, Pin } from "lucide-react";
-import Link from "next/link";
-import { useCallback, useEffect, useId, useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useId, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
 import { SubjectSelect, type SubjectOption } from "@/components/common/SubjectSelect";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useGSAP } from "@/lib/gsap";
 import { toggleTask } from "@/lib/markdown-edit";
-import { notesAddress } from "@/lib/note-address";
 import type { NoteVersion } from "@/lib/note-draft";
 import { cn } from "@/lib/utils";
 import { setNotePinned, setNoteSubject } from "@/server/notes";
@@ -15,18 +12,16 @@ import { DeleteNote } from "./DeleteNote";
 import { editNote, flushNote, getDraft, keepMine, newest, subscribe, takeOther } from "./drafts";
 import { NoteText } from "./NoteText";
 import { SaveState } from "./SaveState";
+import { landTitle, leaveTitle } from "./titleFlight";
+import { AROUND_TEXT, useStill } from "./useStill";
 import { WritingArea } from "./WritingArea";
 
 type OpenNote = NoteVersion & { id: string; pinned: boolean; subjectId: string | null };
 
-export function NoteEditor({
-  note, subjects, query, picked,
-}: {
-  note: OpenNote;
-  subjects: SubjectOption[];
-  query: string;
-  picked: boolean;
-}) {
+const word = "h-11 rounded-md px-2.5 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+const bigTitle = "block w-full bg-transparent text-[clamp(2.125rem,6vw,3.75rem)] leading-[1.08] font-extralight tracking-[-0.035em] break-words outline-none";
+
+export function NoteEditor({ note, subjects, query }: { note: OpenNote; subjects: SubjectOption[]; query: string }) {
   const subjectField = useId();
   const draft = useSyncExternalStore(subscribe, () => getDraft(note.id), () => undefined);
   const { title, body } = newest(note, draft);
@@ -34,14 +29,18 @@ export function NoteEditor({
   const [, startSaving] = useTransition();
   const [pinned, showPinned] = useOptimistic(note.pinned);
   const [subjectId, showSubject] = useOptimistic(note.subjectId);
+  const titleBox = useRef<HTMLDivElement>(null);
+  const writing = useRef<HTMLTextAreaElement>(null);
+  useStill();
 
   // Leaving this note, or the page, saves what was typed last.
   useEffect(() => () => void flushNote(note.id), [note.id]);
 
-  // The first note is open without being in the address. Once it is used, keep it open even if the order changes.
-  const pick = () => {
-    if (!picked) window.history.replaceState(null, "", notesAddress(note.id, query));
-  };
+  useGSAP(() => {
+    const box = titleBox.current!;
+    if (landTitle(note.id, box)) window.scrollTo(0, 0);
+    return () => leaveTitle(note.id, box);
+  });
 
   const tickTask = useCallback(
     (itemStart: number) => editNote(note.id, note, { body: toggleTask(newest(note, getDraft(note.id)).body, itemStart) }),
@@ -63,87 +62,83 @@ export function NoteEditor({
     });
 
   return (
-    <article onPointerDownCapture={pick} onFocusCapture={pick}>
-      <div className="mb-6 flex items-center gap-1 md:mb-8">
-        <Button asChild variant="ghost" className="-ml-2 h-10 md:hidden">
-          <Link href={notesAddress(null, query)}>
-            <ArrowLeft aria-hidden />
-            All notes
-          </Link>
-        </Button>
-        <div role="group" aria-label="View" className="flex rounded-lg bg-muted p-1 max-md:ml-auto">
-          {(["read", "write"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={mode === name}
-              onClick={() => setMode(name)}
-              className={cn(
-                "h-8 rounded-md px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-9 md:h-7",
-                mode === name ? "bg-card font-medium dark:bg-input" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {name === "read" ? "Read" : "Write"}
-            </button>
-          ))}
-        </div>
-        <div className="flex md:ml-auto">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-10 md:size-9" aria-label="Pin note" aria-pressed={pinned} onClick={pin}>
-                <Pin className={cn(pinned ? "fill-current" : "text-muted-foreground")} aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{pinned ? "Unpin" : "Pin to the top"}</TooltipContent>
-          </Tooltip>
-          <DeleteNote id={note.id} title={title} query={query} />
-        </div>
+    <article>
+      <div className={cn("-mr-2.5 flex justify-end", AROUND_TEXT)}>
+        <button type="button" onClick={() => setMode(mode === "read" ? "write" : "read")} className={word}>
+          {mode === "read" ? "Write" : "Read"}
+        </button>
+        <button type="button" aria-label={pinned ? "Unpin note" : "Pin note"} onClick={pin} className={word}>
+          {pinned ? "Unpin" : "Pin"}
+        </button>
+        <DeleteNote id={note.id} title={title} query={query} className={word} />
       </div>
 
-      {mode === "read" ? (
-        <h2 className="text-[1.75rem] leading-9 font-medium tracking-tight text-balance break-words">{title || "Untitled"}</h2>
-      ) : (
-        <input
-          value={title}
-          maxLength={160}
-          autoFocus={!note.title && !note.body}
-          aria-label="Title"
-          placeholder="Title"
-          onChange={(event) => editNote(note.id, note, { title: event.target.value })}
-          className="block w-full bg-transparent text-[1.75rem] leading-9 font-medium tracking-tight outline-none placeholder:text-muted-foreground"
-        />
-      )}
-      <div className="mt-2 mb-7 flex min-h-10 flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
-        <label htmlFor={subjectField} className="sr-only">
-          Subject
-        </label>
-        <div className="-ml-2 [&>button]:h-10 [&>button]:w-auto [&>button]:border-transparent [&>button]:px-2 [&>button]:hover:bg-muted md:[&>button]:h-8 dark:[&>button]:bg-transparent">
+      <div ref={titleBox} className="mt-10 text-[clamp(2.125rem,6vw,3.75rem)] md:mt-14">
+        {mode === "read" ? (
+          <h2 data-open-title tabIndex={-1} className={bigTitle}>
+            {title || "Untitled"}
+          </h2>
+        ) : (
+          // Grows over several lines, but a title never holds a line break.
+          <textarea
+            data-open-title
+            rows={1}
+            value={title}
+            maxLength={160}
+            autoFocus={!note.title && !note.body}
+            aria-label="Title"
+            placeholder="Title"
+            onChange={(event) => editNote(note.id, note, { title: event.target.value.replace(/\s*\n\s*/g, " ") })}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              writing.current?.focus();
+            }}
+            className={cn(bigTitle, "field-sizing-content resize-none text-balance placeholder:text-muted-foreground")}
+          />
+        )}
+      </div>
+
+      <div className="mt-1 mb-6 flex min-h-10 flex-wrap items-center gap-x-4 text-[0.8125rem] text-muted-foreground md:mt-2 md:mb-8">
+        <div
+          className={cn(
+            "-ml-2 [&>button]:h-10 [&>button]:w-auto [&>button]:border-transparent [&>button]:px-2 [&>button]:text-[0.8125rem] [&>button]:hover:text-foreground dark:[&>button]:bg-transparent dark:[&>button]:hover:bg-transparent [&_svg]:hidden",
+            AROUND_TEXT,
+          )}
+        >
+          <label htmlFor={subjectField} className="sr-only">
+            Subject
+          </label>
           <SubjectSelect id={subjectField} subjects={subjects} value={subjectId} onChange={chooseSubject} />
         </div>
-        <SaveState draft={draft} onRetry={() => void flushNote(note.id)} />
+        <div className="ml-auto text-right xl:fixed xl:right-8 xl:bottom-8 xl:max-w-60">
+          <SaveState draft={draft} onRetry={() => void flushNote(note.id)} />
+        </div>
       </div>
 
       {draft?.state === "conflict" && (
-        <div role="alert" className="mb-7 border-y py-4 text-sm">
+        <div role="alert" className="mb-10">
           <p>This note was also changed in another tab. Keep the text you see here, or take the other version?</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button className="h-10 md:h-8" onClick={() => keepMine(note.id)}>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button className="h-11 rounded-full px-5" onClick={() => keepMine(note.id)}>
               Keep this text
             </Button>
-            <Button variant="outline" className="h-10 md:h-8" onClick={() => takeOther(note.id)}>
+            <Button variant="ghost" className="h-11 rounded-full px-5" onClick={() => takeOther(note.id)}>
               Take the other version
             </Button>
           </div>
         </div>
       )}
 
-      {mode === "write" ? (
-        <WritingArea body={body} onChange={(next) => editNote(note.id, note, { body: next })} />
-      ) : body.trim() ? (
-        <NoteText body={body} onToggleTask={tickTask} />
-      ) : (
-        <p className="text-muted-foreground">Nothing written yet.</p>
-      )}
+      <div className="animate-in fade-in-0 blur-in-8 slide-in-from-bottom-4 fill-mode-backwards delay-200 duration-700 ease-out motion-reduce:animate-none">
+        {mode === "write" ? (
+          <WritingArea ref={writing} body={body} onChange={(next) => editNote(note.id, note, { body: next })} />
+        ) : body.trim() ? (
+          <NoteText body={body} onToggleTask={tickTask} />
+        ) : (
+          <p className="text-muted-foreground">Nothing written yet.</p>
+        )}
+      </div>
     </article>
   );
 }

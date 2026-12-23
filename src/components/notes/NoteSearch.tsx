@@ -1,9 +1,8 @@
 "use client";
-import { Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Input } from "@/components/ui/input";
 import { notesAddress } from "@/lib/note-address";
+import { useSlash } from "./useSlash";
 
 const SEARCH_AFTER_MS = 200;
 
@@ -14,6 +13,7 @@ export function NoteSearch({ query }: { query: string }) {
   const [shown, setShown] = useState(query);
   const typed = useRef<number>(undefined);
   const input = useRef<HTMLInputElement>(null);
+  useSlash(() => input.current?.focus());
 
   // The address changed: by this search, or by the back button or "New note".
   if (query !== shown) {
@@ -30,17 +30,17 @@ export function NoteSearch({ query }: { query: string }) {
   };
 
   return (
-    <div className="relative mb-3">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-      <Input
+    <div className="flex min-w-0 flex-1 items-center border-b border-transparent transition-colors focus-within:border-foreground/60">
+      <input
         ref={input}
         role="searchbox"
         aria-label="Search notes"
-        placeholder="Search notes"
+        aria-keyshortcuts="/"
+        placeholder="Search"
         value={text}
         maxLength={200}
         onChange={(event) => search(event.target.value)}
-        className="h-10 px-9 md:h-9"
+        className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
       />
       {text && (
         <button
@@ -50,9 +50,9 @@ export function NoteSearch({ query }: { query: string }) {
             search("");
             input.current?.focus();
           }}
-          className="absolute top-0 right-0 grid h-full w-10 place-items-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-11 rounded-md px-2 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <X className="size-4" aria-hidden />
+          Clear
         </button>
       )}
     </div>

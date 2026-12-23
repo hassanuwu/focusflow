@@ -1,5 +1,6 @@
 "use client";
-import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { valueText } from "./Line";
 
 const words = (part: string) => part.replaceAll("_", " ");
 
@@ -24,24 +25,21 @@ export function TimezoneSelect({
   onChange: (zone: string) => void;
 } & Omit<React.ComponentProps<"select">, "onChange" | "value">) {
   return (
-    <span className="relative block">
-      <select
-        {...control}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full appearance-none truncate rounded-lg border border-input bg-transparent pr-8 pl-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:h-9 md:text-sm dark:bg-input/30 [&_*]:bg-popover"
-      >
-        {byRegion(timezones).map(([region, places]) => (
-          <optgroup key={region} label={region}>
-            {places.map(({ zone, place }) => (
-              <option key={zone} value={zone}>
-                {place}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-    </span>
+    <select
+      {...control}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={cn(valueText, "field-sizing-content max-w-full cursor-pointer appearance-none truncate [text-align-last:right] [&_*]:bg-popover [&_*]:text-base")}
+    >
+      {byRegion(timezones).map(([region, places]) => (
+        <optgroup key={region} label={region}>
+          {places.map(({ zone, place }) => (
+            <option key={zone} value={zone}>
+              {place}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
   );
 }

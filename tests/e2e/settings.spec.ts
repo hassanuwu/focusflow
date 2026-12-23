@@ -1,34 +1,38 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openWorkspace, watchErrors } from "./helpers";
 
 const section = (page: Page, name: string) => page.getByRole("region", { name });
 
-test("saves the profile, the study day and the timer", async ({ page }) => {
+/** "Saved" shows on the line that was changed. */
+const saved = (region: Locator, label: string) =>
+  expect(region.locator("[data-line]").filter({ has: region.page().getByLabel(label, { exact: true }) }).getByText("Saved", { exact: true })).toHaveCount(1);
+
+test("saves the profile, the study day and the timer by itself", async ({ page }) => {
   const check = watchErrors(page);
   await openWorkspace(page, "empty");
   await page.goto("/settings", { waitUntil: "networkidle" });
 
   const profile = section(page, "Profile");
   await profile.getByLabel("Name").fill("  Ana  ");
-  await profile.getByLabel("Time zone").selectOption("Asia/Tokyo");
-  await expect(profile.getByText("Not saved yet")).toBeVisible();
-  await profile.getByRole("button", { name: "Save" }).click();
-  await expect(profile.getByText("Saved", { exact: true })).toBeVisible();
+  await profile.getByLabel("Name").press("Enter");
+  await saved(profile, "Name");
   await expect(profile.getByLabel("Name")).toHaveValue("Ana");
+  await profile.getByLabel("Time zone").selectOption("Asia/Tokyo");
+  await saved(profile, "Time zone");
 
   const day = section(page, "Study day");
   await day.getByLabel("Day starts").fill("09:30");
   await day.getByLabel("Day ends").fill("00:00");
   await day.getByLabel("Daily focus goal").fill("90");
-  await day.getByRole("button", { name: "Save" }).click();
-  await expect(day.getByText("Saved", { exact: true })).toBeVisible();
+  await day.getByLabel("Daily focus goal").press("Tab");
+  await saved(day, "Daily focus goal");
 
   const timer = section(page, "Focus timer");
   await timer.getByLabel("Focus", { exact: true }).fill("50");
   await timer.getByLabel("Long break after").fill("3");
-  await timer.getByRole("button", { name: "Save" }).click();
-  await expect(timer.getByText("Saved", { exact: true })).toBeVisible();
+  await timer.getByLabel("Long break after").blur();
+  await saved(timer, "Long break after");
 
   await page.reload();
   await expect(profile.getByLabel("Name")).toHaveValue("Ana");
@@ -41,45 +45,68 @@ test("saves the profile, the study day and the timer", async ({ page }) => {
   check();
 });
 
-test("says what is wrong next to the field", async ({ page }) => {
+test("says what is wrong next to the field and does not save it", async ({ page }) => {
   await openWorkspace(page, "empty");
   await page.goto("/settings", { waitUntil: "networkidle" });
   const day = section(page, "Study day");
-  await day.getByLabel("Day starts").fill("10:00");
-  await day.getByLabel("Day ends").fill("13:59");
-  await day.getByRole("button", { name: "Save" }).click();
+  await day.getByLabel("Day ends").fill("11:59");
+  await day.getByLabel("Day ends").press("Enter");
   await expect(day.getByRole("alert")).toHaveText("End at least 4 hours after the start");
   await expect(day.getByLabel("Day ends")).toBeFocused();
   await expect(day.getByLabel("Day ends")).toHaveAttribute("aria-invalid", "true");
-  await day.getByLabel("Day ends").fill("14:00");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(day.getByLabel("Day ends")).toHaveValue("22:00");
+  await day.getByLabel("Day ends").fill("11:59");
+  await day.getByLabel("Day ends").press("Enter");
+  await day.getByLabel("Day ends").fill("12:00");
   await expect(day.getByRole("alert")).toHaveCount(0);
-  await day.getByRole("button", { name: "Save" }).click();
-  await expect(day.getByText("Saved", { exact: true })).toBeVisible();
+  await day.getByLabel("Day ends").press("Enter");
+  await saved(day, "Day ends");
 
   const timer = section(page, "Focus timer");
   await timer.getByLabel("Focus", { exact: true }).fill("0");
   await timer.getByLabel("Break", { exact: true }).fill("ten");
-  await timer.getByRole("button", { name: "Save" }).click();
+  await timer.getByLabel("Long break", { exact: true }).fill("20");
+  await timer.getByLabel("Long break", { exact: true }).press("Enter");
   await expect(timer.getByRole("alert")).toHaveText(["Enter 1 to 180 minutes", "Enter 1 to 60 minutes"]);
+  await saved(timer, "Long break");
   await page.reload();
   await expect(timer.getByLabel("Focus", { exact: true })).toHaveValue("25");
+  await expect(timer.getByLabel("Break", { exact: true })).toHaveValue("5");
+  await expect(timer.getByLabel("Long break", { exact: true })).toHaveValue("20");
 });
 
-test("the theme changes at once and stays", async ({ page }) => {
+test("keeps what was typed when the connection is lost", async ({ page }) => {
+  await openWorkspace(page, "empty");
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  const timer = section(page, "Focus timer");
+  await page.route("**/settings", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await timer.getByLabel("Focus", { exact: true }).fill("40");
+  await timer.getByLabel("Focus", { exact: true }).press("Enter");
+  await expect(page.getByText("Not saved.")).toBeVisible();
+  await expect(timer.getByLabel("Focus", { exact: true })).toHaveValue("40");
+  await page.unroute("**/settings");
+  await timer.getByLabel("Focus", { exact: true }).press("Enter");
+  await saved(timer, "Focus");
+});
+
+test("the two sounds are off until you turn them on, and stay on", async ({ page }) => {
   const check = watchErrors(page);
   await openWorkspace(page, "empty");
   await page.goto("/settings", { waitUntil: "networkidle" });
-  const html = page.locator("html");
-  await page.getByText("Dark", { exact: true }).click();
-  await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(12, 18, 38)");
+  const rain = page.getByRole("switch", { name: "Rain while you focus" });
+  const end = page.getByRole("switch", { name: "Soft sound at the end" });
+  await expect(rain).not.toBeChecked();
+  await expect(end).not.toBeChecked();
+  await rain.click();
+  await end.press("Space");
+  await expect(rain).toBeChecked();
+  await expect(end).toBeChecked();
   await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
-  await page.getByText("System", { exact: true }).click();
-  await expect(html).not.toHaveAttribute("data-theme");
-  await page.reload();
-  await expect(page.getByRole("radio", { name: "System" })).toBeChecked();
+  await expect(rain).toBeChecked();
+  await expect(end).toBeChecked();
+  await rain.click();
+  await expect(rain).not.toBeChecked();
   check();
 });
 
@@ -128,6 +155,6 @@ test("fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openWorkspace(page);
   await page.goto("/settings", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "Your data" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Clear everything" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

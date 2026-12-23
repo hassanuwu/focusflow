@@ -4,7 +4,9 @@ import { openWorkspace, watchErrors } from "./helpers";
 const body = (page: Page) => page.getByRole("textbox", { name: "Note", exact: true });
 const title = (page: Page) => page.getByRole("textbox", { name: "Title" });
 const note = (page: Page) => page.getByRole("region", { name: "Open note" });
-const list = (page: Page) => page.getByRole("region", { name: "All notes" });
+/** Every note: the page itself, or the sheet that slides over an open note. */
+const list = (page: Page) => page.getByRole("region", { name: "All notes" }).or(page.getByRole("dialog", { name: "All notes" }));
+const openList = (page: Page) => page.getByRole("button", { name: "All notes" }).click();
 const saved = (page: Page) => expect(note(page).getByText("Saved", { exact: true })).toBeVisible();
 
 /** Waits until the page listens, so nothing typed is lost to a slow start. */
@@ -22,8 +24,10 @@ async function newNote(page: Page, name: string, text: string) {
 }
 
 async function pickNote(page: Page, name: string) {
+  if (await note(page).isVisible()) await openList(page);
   await list(page).getByRole("link", { name: new RegExp(name) }).click();
   await expect(note(page).getByRole("heading", { level: 2, name })).toBeVisible();
+  await expect(list(page)).toBeHidden();
 }
 
 test("writes a note, saves it by itself and keeps it after a reload", async ({ page }) => {
@@ -33,6 +37,7 @@ test("writes a note, saves it by itself and keeps it after a reload", async ({ p
   await expect(page.getByText("No notes yet")).toBeVisible();
   await newNote(page, "Lab safety", "Goggles **first**");
   await saved(page);
+  await openList(page);
   await expect(list(page).getByRole("link", { name: /Lab safety/ })).toContainText("Goggles first");
   await page.reload({ waitUntil: "networkidle" });
   await expect(note(page).getByRole("heading", { name: "Lab safety" })).toBeVisible();
@@ -87,11 +92,13 @@ test("reloading or leaving right after typing loses nothing", async ({ page }) =
   await expect(note(page)).toContainText("typed and reloaded at once");
   await saved(page);
 
-  await page.getByRole("button", { name: "Write" }).click();
+  // A note that was still empty on the server when the page loaded opens ready to write.
+  if (!(await body(page).isVisible())) await page.getByRole("button", { name: "Write" }).click();
   await body(page).fill("typed and left at once");
   await page.getByRole("link", { name: "Tasks" }).click();
   await page.waitForURL("**/tasks");
   await open(page);
+  await pickNote(page, "Reload");
   await expect(note(page)).toContainText("typed and left at once");
 });
 
@@ -146,18 +153,80 @@ test("search finds words in titles and bodies and marks them", async ({ page }) 
   await expect(list(page).getByRole("link")).toHaveCount(4);
 });
 
+test("the list slides over an open note, searches there and gives the focus back", async ({ page }) => {
+  await openWorkspace(page);
+  await open(page);
+  await pickNote(page, "Gene expression");
+  await page.keyboard.press("/");
+  const search = list(page).getByRole("searchbox", { name: "Search notes" });
+  await expect(search).toBeFocused();
+  await search.fill("suez");
+  await expect(list(page).getByRole("link")).toHaveCount(1);
+  await expect(page).toHaveURL(/note=.*q=suez/);
+  // Still there behind the sheet, where only the sheet can be reached.
+  await expect(page.locator("section", { hasText: "Gene expression" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(list(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "All notes" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await list(page).getByRole("link", { name: /Suez/ }).press("Enter");
+  await expect(note(page).getByRole("heading", { level: 2 })).toBeFocused();
+  await expect(page).toHaveURL(/q=suez/);
+});
+
+test("what is around the text leaves while you write, and the keyboard brings it back", async ({ page }) => {
+  await openWorkspace(page, "empty");
+  await open(page);
+  await newNote(page, "Quiet", "");
+  await body(page).click();
+  const shown = () => page.getByRole("button", { name: "Delete note" }).evaluate((button) => Number(getComputedStyle(button.parentElement!).opacity));
+  await expect.poll(shown).toBe(1);
+  await page.keyboard.type("a");
+  await expect.poll(shown).toBe(0);
+  await saved(page);
+  await page.keyboard.press("Shift+Tab");
+  await expect.poll(shown).toBe(1);
+  await page.waitForTimeout(3200);
+  expect(await shown()).toBe(0);
+  await page.getByRole("button", { name: "Delete note" }).focus();
+  await page.keyboard.press("Shift");
+  await page.waitForTimeout(3200);
+  expect(await shown()).toBe(1);
+});
+
+test("a new note is ready to type, from the list beside a note too", async ({ page }) => {
+  await openWorkspace(page);
+  await open(page);
+  await pickNote(page, "Gene expression");
+  await openList(page);
+  const before = page.url();
+  await list(page).getByRole("button", { name: "New note" }).click();
+  await page.waitForURL((url) => url.href !== before);
+  await expect(list(page)).toBeHidden();
+  await expect(title(page)).toBeFocused();
+  await page.keyboard.type("Typed at once");
+  await page.keyboard.press("Enter");
+  await expect(body(page)).toBeFocused();
+  await expect(title(page)).toHaveValue("Typed at once");
+});
+
 test("pinned notes stay on top", async ({ page }) => {
   await openWorkspace(page);
   await open(page);
   const first = list(page).getByRole("link").first();
   await expect(first).toContainText("Integration by parts");
-  await page.getByRole("button", { name: "Pin note" }).click(); // unpins the note that is open
-  await expect(page.getByRole("button", { name: "Pin note" })).toHaveAttribute("aria-pressed", "false");
+  await pickNote(page, "Integration by parts");
+  await page.getByRole("button", { name: "Unpin note" }).click();
+  await expect(page.getByRole("button", { name: "Pin note", exact: true })).toBeVisible();
+  await openList(page);
   await expect(list(page).getByText("Pinned")).toHaveCount(0);
-  await pickNote(page, "Suez Crisis: argument notes");
-  await page.getByRole("button", { name: "Pin note" }).click();
+  await list(page).getByRole("link", { name: /Suez Crisis/ }).click();
+  await expect(note(page).getByRole("heading", { level: 2, name: "Suez Crisis: argument notes" })).toBeVisible();
+  await page.getByRole("button", { name: "Pin note", exact: true }).click();
+  await openList(page);
   await expect(first).toContainText("Suez Crisis");
-  await page.reload({ waitUntil: "networkidle" });
+  await expect(first).toContainText("Pinned");
+  await open(page);
   await expect(first).toContainText("Suez Crisis");
 });
 
@@ -167,6 +236,7 @@ test("changes the subject", async ({ page }) => {
   await pickNote(page, "Hash maps in one page");
   await page.getByRole("combobox", { name: "Subject" }).click();
   await page.getByRole("option", { name: "History" }).click();
+  await openList(page);
   await expect(list(page).getByRole("link", { name: /Hash maps/ })).toContainText("History");
 });
 
@@ -236,26 +306,29 @@ test("helps with bold, italic and lists", async ({ page }) => {
   await expect(body(page)).toHaveValue("- milk\n- eggs\nword _soft_");
 });
 
-test("shows one pane at a time on a phone", async ({ page }) => {
+test("shows the list or one note on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openWorkspace(page);
   await open(page);
   const noSideways = async () =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  await expect(note(page)).toBeHidden();
+  await expect(note(page)).toHaveCount(0);
   await noSideways();
   await pickNote(page, "Gene expression");
-  await expect(list(page)).toBeHidden();
   await noSideways();
   await page.getByRole("button", { name: "Write" }).click();
   await noSideways();
-  await page.getByRole("link", { name: "All notes" }).click();
+  await openList(page);
   await expect(list(page)).toBeVisible();
-  await expect(note(page)).toBeHidden();
+  await noSideways();
+  await list(page).getByRole("button", { name: "Close" }).click();
+  await expect(list(page)).toBeHidden();
 });
 
 test("a deleted or foreign note says so", async ({ page }) => {
   await openWorkspace(page);
   await open(page, "/notes?note=00000000-0000-4000-8000-000000000000");
   await expect(page.getByText("This note is gone")).toBeVisible();
+  await page.getByRole("link", { name: "See all notes" }).click();
+  await expect(list(page).getByRole("link")).toHaveCount(4);
 });
