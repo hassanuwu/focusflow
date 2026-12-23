@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { EmptyState } from "@/components/common/EmptyState";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { FocusWeek } from "@/components/subjects/FocusWeek";
 import { SubjectActions } from "@/components/subjects/SubjectActions";
 import { NewTaskButton } from "@/components/tasks/NewTaskButton";
@@ -20,7 +19,7 @@ type Props = PageProps<"/subjects/[id]">;
 
 const findSubject = cache(async (id: string) => {
   const user = await getUser();
-  return db.subject.findFirst({ where: { id, userId: user.id }, select: { id: true, name: true, color: true, teacher: true } });
+  return db.subject.findFirst({ where: { id, userId: user.id }, select: { id: true, name: true, teacher: true } });
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -35,7 +34,7 @@ export default async function SubjectPage({ params }: Props) {
 
   const own = { userId: user.id, subjectId: subject.id };
   const [subjects, tasks, exams, classes, notes, sessions] = await Promise.all([
-    db.subject.findMany({ where: { userId: user.id }, select: { id: true, name: true, color: true }, orderBy: { name: "asc" } }),
+    db.subject.findMany({ where: { userId: user.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.task.findMany({
       where: { ...own, completedOn: null },
       select: taskSelect,
@@ -66,7 +65,6 @@ export default async function SubjectPage({ params }: Props) {
       <header className="mb-10 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="flex items-baseline gap-3 text-2xl font-medium tracking-tight">
-            <SubjectDot color={subject.color} className="size-3" />
             <span className="min-w-0 break-words">{subject.name}</span>
           </h1>
           {subject.teacher && <p className="mt-1 pl-6 text-sm break-words text-muted-foreground">{subject.teacher}</p>}

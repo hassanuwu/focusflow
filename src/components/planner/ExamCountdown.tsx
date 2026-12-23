@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { daysBetween, formatDay, formatDuration, formatTime, startOfWeek, type Day } from "@/lib/days";
 
 export type CountdownExam = {
@@ -8,7 +7,7 @@ export type CountdownExam = {
   day: Day;
   startMinute: number | null;
   room: string | null;
-  subject: { name: string; color: string } | null;
+  subject: { name: string } | null;
   /** Study time planned until the exam. Left out where it is not known. */
   plannedMinutes?: number;
 };
@@ -51,7 +50,6 @@ function Exam({ exam, daysLeft }: { exam: CountdownExam; daysLeft: number }) {
         {exam.subject && (
           <span className="flex flex-wrap gap-x-3 text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <SubjectDot color={exam.subject.color} />
               {exam.subject.name}
             </span>
             {exam.plannedMinutes !== undefined && (

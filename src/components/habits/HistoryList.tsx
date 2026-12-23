@@ -96,7 +96,7 @@ function OlderMarks({ habit, weeks, today }: { habit: Habit; weeks: Day[][]; tod
 /** Done is a tall bar, missed a short stub, so the two differ without color too. */
 function MarkBar({ mark }: { mark: Mark }) {
   if (mark === "unplanned") return null;
-  return <span aria-hidden className={cn("w-full rounded-[1px]", mark === "done" ? "h-full bg-mint" : "h-1 bg-muted-foreground/60")} />;
+  return <span aria-hidden className={cn("w-full rounded-[1px]", mark === "done" ? "h-full bg-foreground" : "h-1 bg-muted-foreground/60")} />;
 }
 
 function OlderDates({ weeks }: { weeks: Day[][] }) {

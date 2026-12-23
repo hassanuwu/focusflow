@@ -46,9 +46,6 @@ export const timerFields = z.object({
   longBreakEvery: whole(1, 12, "rounds"),
 });
 
-export const themeFields = z.object({ theme: z.enum(["system", "light", "dark"]) });
-export type Theme = z.infer<typeof themeFields>["theme"];
-
 /** Minutes for an <input type="time">. Midnight at the end of the day shows as 00:00. */
 export function endTimeInput(minute: number): string {
   return toTimeInput(minute % MIDNIGHT);

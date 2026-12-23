@@ -1,8 +1,7 @@
 "use client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SubjectDot } from "./SubjectDot";
 
-export type SubjectOption = { id: string; name: string; color: string };
+export type SubjectOption = { id: string; name: string };
 const NONE = "none";
 
 export function SubjectSelect({
@@ -22,7 +21,6 @@ export function SubjectSelect({
         <SelectItem value={NONE}>No subject</SelectItem>
         {subjects.map((subject) => (
           <SelectItem key={subject.id} value={subject.id}>
-            <SubjectDot color={subject.color} />
             {subject.name}
           </SelectItem>
         ))}

@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -69,7 +68,6 @@ function ClassForm({ draft, subjects, ...dialog }: DialogProps & { draft: ClassD
           <SelectContent position="popper">
             {subjects.map((subject) => (
               <SelectItem key={subject.id} value={subject.id}>
-                <SubjectDot color={subject.color} />
                 {subject.name}
               </SelectItem>
             ))}

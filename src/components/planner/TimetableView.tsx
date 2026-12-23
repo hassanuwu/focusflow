@@ -1,5 +1,4 @@
 "use client";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { formatTime } from "@/lib/days";
 import type { ClassData, SubjectOption } from "./types";
 import { WEEKDAYS } from "./weekdays";
@@ -23,7 +22,6 @@ export function TimetableView({ classes, subjects, onOpen }: Props) {
       className="-mx-2 block w-[calc(100%+1rem)] rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="flex items-baseline gap-1.5 font-medium">
-        <SubjectDot color={subjectOf(item.subjectId).color} className="[print-color-adjust:exact]" />
         {subjectOf(item.subjectId).name}
       </span>
       <span className="block text-muted-foreground tabular-nums">

@@ -36,9 +36,9 @@ export function StudyPlan({
     });
 
   return (
-    <section aria-labelledby="plan-title" className="rounded-2xl bg-lavender-soft p-5 md:p-6">
+    <section aria-labelledby="plan-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="plan-title" className="text-lg font-medium">Study plan</h2>
+        <h2 id="plan-title" className="text-lg font-normal">Study plan</h2>
         <div className="flex items-center gap-2 text-sm">
           <label htmlFor="plan-time">Time I have</label>
           <Select
@@ -67,17 +67,17 @@ export function StudyPlan({
         <>
           <ol className={`mt-3 transition-opacity ${changing ? "opacity-50" : ""}`}>
             {slots.map((slot) => (
-              <li key={slot.startMinute} className="grid grid-cols-[3.25rem_1fr_auto] items-baseline gap-x-3 border-t border-foreground/10 py-3">
+              <li key={slot.startMinute} className="grid grid-cols-[3.25rem_1fr_auto] items-baseline gap-x-3 border-t border-border py-3">
                 <span className="text-sm tabular-nums">{formatTime(slot.startMinute)}</span>
                 <span className="min-w-0">
                   <span className="block">{slot.title}</span>
-                  <span className="block text-sm text-foreground/75">
+                  <span className="block text-sm text-muted-foreground">
                     {slot.reason}, {formatDuration(slot.endMinute - slot.startMinute)}
                   </span>
                 </span>
                 <Link
                   href={`/focus?task=${slot.taskId}`}
-                  className="rounded-md px-2 py-2.5 text-sm font-medium text-lavender underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="rounded-md px-2 py-2.5 text-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                   aria-label={`Focus on ${slot.title}`}
                 >
                   Focus
@@ -85,7 +85,7 @@ export function StudyPlan({
               </li>
             ))}
           </ol>
-          <Button size="lg" className="mt-2 h-10 px-4" disabled={saving} onClick={accept}>
+          <Button size="lg" variant="ghost" className="glass mt-3 h-11 rounded-full px-5" disabled={saving} onClick={accept}>
             {saving ? "Adding" : "Add to my day"}
           </Button>
         </>

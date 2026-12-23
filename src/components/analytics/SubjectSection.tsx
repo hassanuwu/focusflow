@@ -2,7 +2,6 @@
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Report, SubjectTotal } from "@/lib/analytics";
 import { formatDuration } from "@/lib/days";
-import { subjectColor } from "@/lib/subject-colors";
 import { BAR_CURSOR, GROW, labelTime, VALUE_LABEL } from "./chart-style";
 import { ChartTooltip } from "./ChartTooltip";
 import { DataTable } from "./DataTable";
@@ -28,7 +27,7 @@ export function SubjectSection({ data, asTable }: { data: Report["subjects"]; as
 }
 
 function SubjectChart({ totals }: { totals: SubjectTotal[] }) {
-  const rows = totals.map((subject) => ({ ...subject, fill: subjectColor(subject.color) }));
+  const rows = totals.map((subject) => ({ ...subject, fill: "var(--foreground)" }));
   return (
     <div style={{ height: rows.length * ROW }}>
       <ResponsiveContainer>
@@ -59,7 +58,6 @@ function SubjectName({ subject, y }: { subject: SubjectTotal; y: number }) {
   const name = subject.name.length > 18 ? `${subject.name.slice(0, 17)}…` : subject.name;
   return (
     <g>
-      <circle cx={4} cy={y} r={4} fill={subjectColor(subject.color)} />
       <text x={16} y={y} dy="0.35em" fontSize={14} fill="var(--foreground)">{name}</text>
     </g>
   );

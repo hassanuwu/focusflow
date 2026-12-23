@@ -1,6 +1,5 @@
 import type { SubjectTotal } from "@/lib/analytics";
 import { formatDuration } from "@/lib/days";
-import { subjectColor } from "@/lib/subject-colors";
 
 /** The value first, then what it belongs to, then its parts. */
 export function ChartTooltip({ value, label, subjects = [] }: { value: string; label: string; subjects?: SubjectTotal[] }) {
@@ -12,7 +11,6 @@ export function ChartTooltip({ value, label, subjects = [] }: { value: string; l
         <ul className="mt-2 space-y-1 border-t pt-2">
           {subjects.map((subject) => (
             <li key={subject.name} className="flex items-center gap-2">
-              <span className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: subjectColor(subject.color) }} aria-hidden />
               <span className="max-w-40 truncate text-muted-foreground">{subject.name}</span>
               <span className="ml-auto pl-3 tabular-nums">{formatDuration(subject.minutes)}</span>
             </li>

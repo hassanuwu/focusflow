@@ -2,7 +2,6 @@
 import { Pin } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { Flip, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { notesAddress } from "@/lib/note-address";
 import type { Piece } from "@/lib/note-search";
@@ -14,7 +13,7 @@ export type NoteListItem = {
   excerpt: Piece[];
   pinned: boolean;
   edited: string;
-  subject: { name: string; color: string } | null;
+  subject: { name: string } | null;
 };
 
 function Marked({ pieces }: { pieces: Piece[] }) {
@@ -87,7 +86,6 @@ export function NoteList({
               </span>
               {item.subject && (
                 <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <SubjectDot color={item.subject.color} />
                   {item.subject.name}
                 </span>
               )}

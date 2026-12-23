@@ -2,7 +2,6 @@
 import { Plus } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -20,16 +19,16 @@ export function QuickCaptureButton() {
     <button
       type="button"
       onClick={openQuickCapture}
-      className="flex h-9 items-center gap-3 rounded-lg border border-white/15 px-3 text-sm outline-none transition-colors hover:bg-navy-raised focus-visible:ring-2 focus-visible:ring-[#b5a9fb]"
+      className="flex h-9 items-center gap-3 rounded-lg border border-white/15 px-3 text-sm outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#ffffff]"
     >
       <Plus className="size-4" aria-hidden />
       Add task
-      <kbd className="ml-auto font-sans text-xs text-navy-muted">C</kbd>
+      <kbd className="ml-auto font-sans text-xs text-muted-foreground">C</kbd>
     </button>
   );
 }
 
-type Subject = { id: string; name: string; color: string };
+type Subject = { id: string; name: string };
 
 /** Press C anywhere, type one line, press Enter. */
 export function QuickCapture({ today, subjects }: { today: Day; subjects: Subject[] }) {
@@ -94,7 +93,6 @@ export function QuickCapture({ today, subjects }: { today: Day; subjects: Subjec
             <span>{task.dueOn ? relativeDay(task.dueOn, today) : "No due date"}</span>
             {subject && (
               <span className="flex items-center gap-1.5">
-                <SubjectDot color={subject.color} />
                 {subject.name}
               </span>
             )}

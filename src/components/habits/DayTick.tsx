@@ -28,7 +28,7 @@ export function DayTick({ label, done, faint, onToggle }: { label: string; done:
         ref={mark}
         className={cn(
           "grid size-5 place-items-center rounded-full border-[1.5px] transition-colors",
-          done ? "border-mint bg-mint text-card" : "group-hover:border-mint",
+          done ? "border-foreground bg-foreground text-background" : "group-hover:border-foreground",
           !done && (faint ? "border-input" : "border-muted-foreground/60"),
         )}
       >

@@ -1,10 +1,9 @@
 "use client";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import type { SubjectOption } from "@/components/common/SubjectSelect";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Work } from "@/lib/timer";
 
-export type WorkTask = { id: string; title: string; subject: { name: string; color: string } | null };
+export type WorkTask = { id: string; title: string; subject: { name: string } | null };
 
 const NOTHING = "nothing";
 
@@ -28,11 +27,11 @@ export function WorkSelect({ tasks, subjects, work, onChange }: {
     <Select value={value} onValueChange={choose}>
       <SelectTrigger
         aria-label="What to work on"
-        className="-ml-2.5 max-w-[calc(100%+0.625rem)] border-transparent text-base hover:bg-white/5 dark:bg-transparent dark:hover:bg-white/5 data-[size=default]:h-10 [&>[data-slot=select-value]]:min-w-0"
+        className="max-w-full rounded-full border-transparent px-4 text-lg text-foreground hover:bg-white/10 dark:bg-transparent dark:hover:bg-white/10 data-[size=default]:h-11 [&>[data-slot=select-value]]:min-w-0"
       >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper" align="start" className="max-h-80 max-w-[calc(100vw-2rem)]">
+      <SelectContent position="popper" align="center" className="max-h-80 max-w-[calc(100vw-2rem)]">
         <SelectGroup>
           <SelectItem value={NOTHING} className="min-h-9">No task or subject</SelectItem>
         </SelectGroup>
@@ -41,7 +40,6 @@ export function WorkSelect({ tasks, subjects, work, onChange }: {
             <SelectLabel>Tasks</SelectLabel>
             {tasks.map((task) => (
               <SelectItem key={task.id} value={task.id} className="min-h-9">
-                {task.subject && <SubjectDot color={task.subject.color} />}
                 <span className="truncate">{task.title}</span>
                 {task.subject && <span className="sr-only">, {task.subject.name}</span>}
               </SelectItem>
@@ -53,7 +51,6 @@ export function WorkSelect({ tasks, subjects, work, onChange }: {
             <SelectLabel>Subjects</SelectLabel>
             {subjects.map((subject) => (
               <SelectItem key={subject.id} value={subject.id} className="min-h-9">
-                <SubjectDot color={subject.color} />
                 {subject.name}
               </SelectItem>
             ))}

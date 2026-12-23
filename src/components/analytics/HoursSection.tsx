@@ -11,7 +11,7 @@ const MOVES: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [
 const hourSpan = (hour: number) => `${formatTime(hour * 60)} to ${formatTime((hour + 1) * 60)}`;
 /** Mint gets stronger with time. Even a short time stays visible next to an empty hour. */
 const shade = (share: number) =>
-  share === 0 ? "var(--muted)" : `color-mix(in oklab, var(--mint) ${Math.round(20 + share * 80)}%, var(--muted))`;
+  share === 0 ? "var(--muted)" : `color-mix(in oklab, var(--foreground) ${Math.round(20 + share * 80)}%, var(--muted))`;
 
 export function HoursSection({ data, asTable }: { data: Report["hours"]; asTable: boolean }) {
   const used = data.hours.filter((hour) => data.minutes.some((day) => day[hour] > 0));

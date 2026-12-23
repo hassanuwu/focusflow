@@ -1,66 +1,56 @@
 "use client";
 import { useRef } from "react";
+import { Digits } from "@/components/common/Digits";
 import { formatDuration } from "@/lib/days";
 import type { FocusScore } from "@/lib/focus-score";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
 
-/** The focus score and exactly where its points come from. */
+const WINDOWS = 20;
+
+/** The focus score as a building: one lit window for every five points. */
 export function ScorePanel({
-  score, focusMinutes, goalMinutes, tasksDone, tasksExpected, weekMinutes,
+  score, focusMinutes, goalMinutes, tasksDone, tasksExpected,
 }: {
   score: FocusScore;
   focusMinutes: number;
   goalMinutes: number;
   tasksDone: number;
   tasksExpected: number;
-  weekMinutes: number;
 }) {
   const root = useRef<HTMLElement>(null);
-  const shown = useRef(0);
-  const number = useRef<HTMLSpanElement>(null);
+  const lit = Math.round(score.total / (100 / WINDOWS));
 
   useGSAP(
     () => {
       gsap.matchMedia().add(MOTION_OK, () => {
-        const counter = { value: shown.current };
-        gsap.to(counter, {
-          value: score.total,
-          duration: 0.7,
-          onUpdate: () => {
-            if (number.current) number.current.textContent = String(Math.round(counter.value));
-          },
-        });
-        shown.current = score.total;
+        const windows = gsap.utils.toArray("[data-lit=true]", root.current);
+        if (windows.length > 0) gsap.from(windows, { opacity: 0.12, duration: 0.25, stagger: { each: 0.07, from: "random" }, delay: 0.3 });
       });
     },
-    { scope: root, dependencies: [score.total] },
-  );
-
-  const bar = (label: string, detail: string, points: number, max: number) => (
-    <div>
-      <div className="flex justify-between gap-3 text-sm">
-        <span>{label}</span>
-        <span className="text-muted-foreground tabular-nums">{detail}</span>
-      </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={points}>
-        <div className="h-full origin-left rounded-full bg-mint transition-transform duration-500 motion-reduce:transition-none" style={{ transform: `scaleX(${points / max})` }} />
-      </div>
-    </div>
+    { scope: root, dependencies: [lit], revertOnUpdate: true },
   );
 
   return (
-    <section aria-labelledby="score-title" ref={root}>
-      <h2 id="score-title" className="text-lg font-medium">Focus score</h2>
-      <p className="mt-1 flex items-baseline gap-2">
-        <span className="sr-only">{score.total} of 100</span>
-        <span ref={number} className="text-6xl font-medium tracking-tight tabular-nums" aria-hidden>{score.total}</span>
-        <span className="text-sm text-muted-foreground" aria-hidden>of 100</span>
-      </p>
-      <div className="mt-4 space-y-4">
-        {bar("Focus time", `${formatDuration(focusMinutes)} of ${formatDuration(goalMinutes)}`, score.focusPoints, score.focusMax)}
-        {score.taskMax > 0 && bar("Tasks due", `${tasksDone} of ${tasksExpected} done`, score.taskPoints, score.taskMax)}
+    <section aria-labelledby="score-title" ref={root} className="flex items-end gap-6">
+      <div className="grid grid-cols-5 gap-1.5" aria-hidden>
+        {Array.from({ length: WINDOWS }, (_, i) => {
+          // Lit from the bottom row up.
+          const on = WINDOWS - 5 * (Math.floor(i / 5) + 1) + (i % 5) < lit;
+          return <span key={i} data-lit={on} className={cn("h-5 w-3.5 rounded-[3px]", on ? "bg-foreground" : "bg-pane")} />;
+        })}
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">{formatDuration(weekMinutes)} of focus this week</p>
+      <div>
+        <h2 id="score-title" className="text-sm text-muted-foreground">Focus score</h2>
+        <p className="text-6xl leading-none font-extralight tracking-[-0.04em]">
+          <Digits value={String(score.total)} />
+          <span className="sr-only"> of 100</span>
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+          {formatDuration(focusMinutes)} of {formatDuration(goalMinutes)} focus
+          {tasksExpected > 0 && <>, {tasksDone} of {tasksExpected} done</>}
+        </p>
+      </div>
     </section>
   );
 }

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Notes" };
 
 const noteFields = {
   id: true, title: true, body: true, pinned: true, updatedAt: true, subjectId: true,
-  subject: { select: { name: true, color: true } },
+  subject: { select: { name: true } },
 } as const;
 
 /** A search for "100%" means the percent sign, not "anything". */
@@ -44,7 +44,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     askedId ? db.note.findFirst({ where: { id: askedId, userId: user.id }, select: noteFields }) : null,
     db.subject.findMany({
       where: { userId: user.id },
-      select: { id: true, name: true, color: true },
+      select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
   ]);

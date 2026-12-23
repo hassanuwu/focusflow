@@ -74,7 +74,7 @@ function StudyChart({ buckets, range, goalMinutes }: { buckets: StudyBucket[]; r
               return <ChartTooltip value={formatDuration(bucket.minutes)} label={fullLabel(bucket)} subjects={bucket.subjects} />;
             }}
           />
-          <Bar dataKey="minutes" fill="var(--mint)" maxBarSize={range === 30 ? 18 : 24} radius={[4, 4, 0, 0]} {...GROW}>
+          <Bar dataKey="minutes" fill="var(--foreground)" maxBarSize={range === 30 ? 18 : 24} radius={[4, 4, 0, 0]} {...GROW}>
             <LabelList
               content={({ x, y, width, index }) =>
                 index === best && highest > 0 ? (

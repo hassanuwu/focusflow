@@ -18,11 +18,11 @@ export async function addSampleData(tx: Prisma.TransactionClient, userId: string
 
   const subjects = await tx.subject.createManyAndReturn({
     data: [
-      { userId, name: "Calculus", color: "violet", teacher: "Dr. Okafor" },
-      { userId, name: "Biology", color: "green", teacher: "Ms. Lindqvist" },
-      { userId, name: "History", color: "copper", teacher: "Mr. Baptiste" },
-      { userId, name: "Computer Science", color: "blue", teacher: "Dr. Rahman" },
-      { userId, name: "English", color: "rose", teacher: "Ms. Moreau" },
+      { userId, name: "Calculus", teacher: "Dr. Okafor" },
+      { userId, name: "Biology", teacher: "Ms. Lindqvist" },
+      { userId, name: "History", teacher: "Mr. Baptiste" },
+      { userId, name: "Computer Science", teacher: "Dr. Rahman" },
+      { userId, name: "English", teacher: "Ms. Moreau" },
     ],
   });
   const id = Object.fromEntries(subjects.map((subject) => [subject.name, subject.id]));

@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: PageProps<"/planner">) {
   const inWeek = { gte: monday, lte: sunday };
 
   const [subjects, tasks, classes, blocks, exams, upcoming, ahead] = await Promise.all([
-    db.subject.findMany({ where: { userId: user.id }, select: { id: true, name: true, color: true }, orderBy: { name: "asc" } }),
+    db.subject.findMany({ where: { userId: user.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.task.findMany({
       // Open tasks, plus finished ones that a block on screen belongs to.
       where: { userId: user.id, OR: [{ completedAt: null }, { studyBlocks: { some: { day: inWeek } } }] },
@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: PageProps<"/planner">) {
     }),
     db.exam.findMany({
       where: { userId: user.id, day: { gte: today } },
-      select: { id: true, title: true, subjectId: true, day: true, startMinute: true, room: true, subject: { select: { name: true, color: true } } },
+      select: { id: true, title: true, subjectId: true, day: true, startMinute: true, room: true, subject: { select: { name: true } } },
       orderBy: [{ day: "asc" }, { startMinute: "asc" }],
     }),
     db.studyBlock.findMany({ where: { userId: user.id, day: { gte: today }, subjectId: { not: null } }, select: blockFields }),

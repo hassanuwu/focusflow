@@ -2,14 +2,12 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { idField } from "@/lib/fields";
-import { SUBJECT_COLORS } from "@/lib/subject-colors";
 import { change, UserError } from "./action";
 import { db } from "./db";
 
 const subjectFields = z.object({
   name: z.string().trim().min(1, "Give it a name").max(60, "Keep the name under 60 characters"),
   teacher: z.string().trim().max(80, "Keep the teacher under 80 characters").transform((teacher) => teacher || null),
-  color: z.enum(SUBJECT_COLORS, "Pick a color"),
 });
 export type SubjectInput = z.input<typeof subjectFields>;
 

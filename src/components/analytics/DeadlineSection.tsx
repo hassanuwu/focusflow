@@ -5,8 +5,8 @@ import { DataTable } from "./DataTable";
 /** One bar split in three. The list under it names the parts and has the numbers. */
 export function DeadlineSection({ data, range, asTable }: { data: Report["deadlines"]; range: Report["range"]; asTable: boolean }) {
   const parts = [
-    { name: "On time", count: data.onTime, color: "var(--mint)" },
-    { name: "Finished late", count: data.late, color: "color-mix(in oklab, var(--mint) 55%, var(--background))" },
+    { name: "On time", count: data.onTime, color: "var(--foreground)" },
+    { name: "Finished late", count: data.late, color: "color-mix(in oklab, var(--foreground) 55%, var(--background))" },
     { name: "Overdue", count: data.overdue, color: "var(--destructive)" },
   ];
   const hasTasks = parts.some((part) => part.count > 0);

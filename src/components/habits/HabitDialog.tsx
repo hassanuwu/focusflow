@@ -68,7 +68,7 @@ function HabitForm({ habit, onClose }: { habit: Habit | null; onClose: () => voi
                 onClick={() => flip(day)}
                 className={cn(
                   "h-10 rounded-lg border text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                  on ? "border-lavender bg-lavender-soft font-medium text-foreground" : "border-border text-muted-foreground hover:border-input",
+                  on ? "border-foreground bg-pane font-medium text-foreground" : "border-border text-muted-foreground hover:border-input",
                 )}
               >
                 {weekdayName(day, "short").slice(0, 2)}

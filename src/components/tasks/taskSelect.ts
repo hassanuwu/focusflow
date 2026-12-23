@@ -14,5 +14,5 @@ export const taskSelect = {
   estimateMinutes: true,
   completedOn: true,
   subjectId: true,
-  subject: { select: { name: true, color: true } },
+  subject: { select: { name: true } },
 } satisfies Prisma.TaskSelect;

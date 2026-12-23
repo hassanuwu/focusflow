@@ -2,10 +2,9 @@
 import { Plus } from "lucide-react";
 import { useDialogOpen } from "@/components/tasks/useDialogOpen";
 import { Button } from "@/components/ui/button";
-import type { SubjectColor } from "@/lib/subject-colors";
 import { SubjectDialog } from "./SubjectDialog";
 
-export function NewSubjectButton({ newColor }: { newColor: SubjectColor }) {
+export function NewSubjectButton() {
   const [open, setOpen] = useDialogOpen();
   return (
     <>
@@ -13,7 +12,7 @@ export function NewSubjectButton({ newColor }: { newColor: SubjectColor }) {
         <Plus aria-hidden />
         New subject
       </Button>
-      <SubjectDialog subject={null} newColor={newColor} open={open} onOpenChange={setOpen} />
+      <SubjectDialog subject={null} open={open} onOpenChange={setOpen} />
     </>
   );
 }

@@ -2,17 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark mode: follows the system unless Settings puts data-theme on <html>. */
-@custom-variant dark {
-  &:where([data-theme="dark"], [data-theme="dark"] *) {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where(html:not([data-theme="light"]) *) {
-      @slot;
-    }
-  }
-}
+/* The app is always black. shadcn/ui parts use their dark versions. */
+@custom-variant dark (&:where(html *));
 
 @theme inline {
   --font-sans: var(--font-geist);
@@ -35,14 +26,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-lavender: var(--lavender);
-  --color-lavender-soft: var(--lavender-soft);
-  --color-mint: var(--mint);
-  --color-mint-soft: var(--mint-soft);
-  --color-navy: var(--navy);
-  --color-navy-raised: var(--navy-raised);
-  --color-navy-foreground: var(--navy-foreground);
-  --color-navy-muted: var(--navy-muted);
+  --color-pane: var(--pane);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -50,49 +34,65 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-/* light-dark(a, b): a in light mode, b in dark mode. */
+/* One black room. White is the light, and there is no second color. */
 :root {
-  color-scheme: light dark;
-  --radius: 0.625rem;
-
-  --background: light-dark(#f7f7fb, #0c1226);
-  --foreground: light-dark(#141b34, #eceefa);
-  --card: light-dark(#ffffff, #131a33);
-  --popover: light-dark(#ffffff, #1a2240);
-  --muted: light-dark(#eeeef6, #1c2444);
-  --muted-foreground: light-dark(#59617d, #a0a8c6);
-  --border: light-dark(#e2e3ee, #252d4e);
-  --input: light-dark(#cfd1e0, #343d63);
-  --ring: light-dark(#6a58d6, #b5a9fb);
-
-  /* Lavender is planned work and the main action. Mint is finished work. */
-  --primary: light-dark(#5b49c9, #b5a9fb);
-  --primary-foreground: light-dark(#ffffff, #14102e);
-  --lavender: light-dark(#5b49c9, #b5a9fb);
-  --lavender-soft: light-dark(#e9e6fb, #2a2857);
-  --mint: light-dark(#12775a, #7fdcb8);
-  --mint-soft: light-dark(#d3f1e5, #16403b);
-  --destructive: light-dark(#b8323f, #ff8f98);
-
-  /* The sidebar and the focus screen are navy in both modes. */
-  --navy: light-dark(#121938, #090e1f);
-  --navy-raised: light-dark(#222b52, #1a2240);
-  --navy-foreground: #eceefa;
-  --navy-muted: #a3abc9;
-
-  --subject-violet: light-dark(#6a58d6, #8e7cf0);
-  --subject-green: light-dark(#1f9d78, #2fa886);
-  --subject-copper: light-dark(#c2703d, #c97b45);
-  --subject-blue: light-dark(#3b82c4, #4a90d0);
-  --subject-rose: light-dark(#b84a86, #c65f98);
-  --subject-olive: light-dark(#8a7a1f, #9c8a2c);
-  --subject-none: light-dark(#8b91a8, #7a83a6);
-}
-[data-theme="light"] {
-  color-scheme: light;
-}
-[data-theme="dark"] {
   color-scheme: dark;
+  --radius: 0.875rem;
+
+  --background: #08080a;
+  --foreground: #f5f5f2;
+  --muted-foreground: #b6b6b1;
+  --card: #101013;
+  --popover: #141417;
+  --muted: rgb(255 255 255 / 0.09);
+  --border: rgb(255 255 255 / 0.12);
+  --input: rgb(255 255 255 / 0.2);
+  --ring: #ffffff;
+  --primary: #f5f5f2;
+  --primary-foreground: #08080a;
+  --destructive: #ff8a80;
+  /* Glass that is not finished yet. Finished things are plain white. */
+  --pane: rgb(255 255 255 / 0.1);
+}
+
+/* A sheet of black glass. The bright top edge is the gloss. At most two on a screen. */
+@utility glass {
+  background: rgb(10 10 12 / 0.58);
+  backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    0 24px 48px rgb(0 0 0 / 0.4);
+}
+
+/* Things that leave while you focus. They come back when you move. */
+@utility quiet {
+  transition: opacity 600ms;
+  html[data-quiet] &:not(:focus-within) {
+    opacity: 0;
+  }
+}
+
+/* A digit that changes rolls up, and the old one rolls out above it. */
+@utility roll {
+  position: relative;
+  display: inline-block;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: roll-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    &::before {
+      content: attr(data-old);
+      position: absolute;
+      inset: 0;
+      animation: roll-out 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    }
+  }
+}
+@keyframes roll-in {
+  from { transform: translateY(0.09em); opacity: 0.25; }
+}
+@keyframes roll-out {
+  from { transform: translateY(-0.09em); opacity: 0.45; }
+  to { transform: translateY(-0.2em); opacity: 0; }
 }
 
 @layer base {

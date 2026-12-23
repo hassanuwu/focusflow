@@ -2,7 +2,6 @@
 import { Check } from "lucide-react";
 import { useOptimistic, useRef, useTransition } from "react";
 import { toast } from "sonner";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { daysBetween, formatDuration, relativeDay, type Day } from "@/lib/days";
 import { gsap, MOTION_OK } from "@/lib/gsap";
 import { cn } from "@/lib/utils";
@@ -15,7 +14,7 @@ export type TaskRowData = {
   dueOn: Day | null;
   estimateMinutes: number;
   completedOn: Day | null;
-  subject: { name: string; color: string } | null;
+  subject: { name: string } | null;
 };
 
 /** Long enough to see the tick and the line through the title before the row leaves its list. */
@@ -56,7 +55,6 @@ export function TaskRow({ task, today, onOpen }: { task: TaskRowData; today: Day
       <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
         {task.subject && (
           <span className="flex items-center gap-1.5">
-            <SubjectDot color={task.subject.color} />
             {task.subject.name}
           </span>
         )}
@@ -81,7 +79,7 @@ export function TaskRow({ task, today, onOpen }: { task: TaskRowData; today: Day
           ref={box}
           className={cn(
             "grid size-5 place-items-center rounded-full border-[1.5px] transition-colors",
-            done ? "border-mint bg-mint text-card" : "border-muted-foreground/50 group-hover:border-mint",
+            done ? "border-foreground bg-foreground text-background" : "border-muted-foreground/50 group-hover:border-foreground",
           )}
         >
           {done && <Check className="size-3" strokeWidth={3} aria-hidden />}

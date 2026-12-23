@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PageHeader } from "@/components/common/PageHeader";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { NewSubjectButton } from "@/components/subjects/NewSubjectButton";
 import { formatDuration } from "@/lib/days";
-import { SUBJECT_COLORS } from "@/lib/subject-colors";
 import { countdown, weekRange } from "@/lib/subject-view";
 import { cn } from "@/lib/utils";
 import { db } from "@/server/db";
@@ -19,7 +17,7 @@ export default async function SubjectsPage() {
     db.subject.findMany({
       where: { userId: user.id },
       select: {
-        id: true, name: true, color: true, teacher: true,
+        id: true, name: true, teacher: true,
         _count: { select: { tasks: { where: { completedOn: null } } } },
         exams: { where: { day: { gte: day } }, orderBy: [{ day: "asc" }, { startMinute: "asc" }], take: 1, select: { title: true, day: true } },
       },
@@ -28,12 +26,11 @@ export default async function SubjectsPage() {
     db.focusSession.groupBy({ by: ["subjectId"], where: { userId: user.id, day: weekRange(day) }, _sum: { minutes: true } }),
   ]);
   const minutes = new Map(focus.map((row) => [row.subjectId, row._sum.minutes ?? 0]));
-  const newColor = SUBJECT_COLORS.find((color) => !subjects.some((subject) => subject.color === color)) ?? SUBJECT_COLORS[0];
 
   return (
     <>
       <PageHeader title="Subjects">
-        <NewSubjectButton newColor={newColor} />
+        <NewSubjectButton />
       </PageHeader>
       {subjects.length === 0 ? (
         <EmptyState title="No subjects yet" text="Add one for each class you take. Tasks, notes, exams and focus time can then be sorted by subject." />
@@ -51,7 +48,6 @@ export default async function SubjectsPage() {
                 >
                   <span className="min-w-0">
                     <span className="flex items-baseline gap-2.5 font-medium">
-                      <SubjectDot color={subject.color} className="size-2.5" />
                       <span className="min-w-0 break-words underline-offset-4 group-hover:underline">{subject.name}</span>
                     </span>
                     {subject.teacher && <span className="mt-0.5 block pl-5 text-sm break-words text-muted-foreground">{subject.teacher}</span>}

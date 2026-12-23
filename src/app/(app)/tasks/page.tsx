@@ -37,7 +37,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
   const filters = readFilters(await searchParams);
   const done = filters.view === "done";
   const [subjects, tasks] = await Promise.all([
-    db.subject.findMany({ where: { userId: user.id }, select: { id: true, name: true, color: true }, orderBy: { name: "asc" } }),
+    db.subject.findMany({ where: { userId: user.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.task.findMany({
       where: whereFor(user.id, filters),
       select: taskSelect,

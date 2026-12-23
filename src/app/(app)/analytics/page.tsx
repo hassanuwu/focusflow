@@ -25,7 +25,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
       where: { userId, dueOn: { gte: period.from, lte: period.to } },
       select: { dueOn: true, completedOn: true },
     }),
-    db.subject.findMany({ where: { userId }, select: { id: true, name: true, color: true } }),
+    db.subject.findMany({ where: { userId }, select: { id: true, name: true } }),
     db.focusSession.findFirst({ where: { userId }, orderBy: { day: "asc" }, select: { day: true } }),
   ]);
 

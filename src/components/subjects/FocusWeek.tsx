@@ -11,7 +11,7 @@ export function FocusWeek({ week, today }: { week: { day: Day; minutes: number }
         {week.map(({ day, minutes }) => (
           <li key={day} className="grid gap-2 text-center text-xs text-muted-foreground">
             <span className="flex h-14 items-end border-b" aria-hidden>
-              <span className="w-full rounded-t-sm bg-mint" style={{ height: `${(minutes / longest) * 100}%` }} />
+              <span className="w-full rounded-t-sm bg-foreground" style={{ height: `${(minutes / longest) * 100}%` }} />
             </span>
             <span aria-hidden className={day === today ? "font-medium text-foreground" : undefined}>{formatDay(day, { weekday: "narrow" })}</span>
             <span className="sr-only">{formatDay(day, { weekday: "long" })}, {formatDuration(minutes)}</span>

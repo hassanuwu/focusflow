@@ -162,7 +162,7 @@ function PhoneDays({ days, today, selected, dropDay, onSelect }: { days: Day[]; 
           className={cn(
             "flex h-13 flex-col items-center justify-center gap-0.5 rounded-lg text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             i === selected ? "bg-foreground text-background" : "text-muted-foreground",
-            dropDay === day && i !== selected && "bg-lavender-soft text-foreground",
+            dropDay === day && i !== selected && "bg-pane text-foreground",
           )}
         >
           {formatDay(day, { weekday: "short" })}

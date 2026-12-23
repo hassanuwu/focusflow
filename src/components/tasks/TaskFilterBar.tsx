@@ -3,7 +3,6 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import type { SubjectOption } from "@/components/common/SubjectSelect";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -67,7 +66,6 @@ export function TaskFilterBar({ filters, subjects }: { filters: TaskFilters; sub
       <Select value={shown.subject ?? ALL} onValueChange={(value) => apply({ ...shown, q: text, subject: value === ALL ? null : value })}>
         <SelectTrigger aria-label="Subject" className="min-w-0 max-md:flex-1 max-md:data-[size=default]:h-10 md:w-44 md:data-[size=default]:h-9">
           <SelectValue>
-            {subject && <SubjectDot color={subject.color} />}
             {subject?.name ?? (shown.subject === NO_SUBJECT ? "No subject" : "All subjects")}
           </SelectValue>
         </SelectTrigger>
@@ -75,7 +73,6 @@ export function TaskFilterBar({ filters, subjects }: { filters: TaskFilters; sub
           <SelectItem value={ALL}>All subjects</SelectItem>
           {subjects.map((subject) => (
             <SelectItem key={subject.id} value={subject.id}>
-              <SubjectDot color={subject.color} />
               {subject.name}
             </SelectItem>
           ))}

@@ -1,4 +1,5 @@
 "use client";
+import { SlidersHorizontal } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { changeLengths, updateTimer } from "@/lib/timer";
 import { saveLengths } from "@/server/focus";
 import type { Lengths } from "./session";
+import { setRainSound, useRainSound } from "@/components/window/rainSound";
 import { setSound, useSound } from "./sound";
 
 const FIELDS: { name: keyof Lengths; label: string; unit: string }[] = [
@@ -25,12 +27,13 @@ export function LengthsPopover({ lengths }: { lengths: Lengths }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="-mr-3 h-10 rounded-lg px-3 text-sm text-muted-foreground tabular-nums outline-none transition-colors hover:bg-white/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label="Change lengths"
+          className="grid size-13 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Change lengths
+          <SlidersHorizontal className="size-5" strokeWidth={1.5} aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-4">
+      <PopoverContent align="center" side="top" className="w-72 p-4">
         <LengthsForm lengths={lengths} onSaved={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
@@ -40,6 +43,7 @@ export function LengthsPopover({ lengths }: { lengths: Lengths }) {
 function LengthsForm({ lengths, onSaved }: { lengths: Lengths; onSaved: () => void }) {
   const [saving, startSaving] = useTransition();
   const sound = useSound();
+  const rain = useRainSound();
 
   const save = (form: FormData) =>
     startSaving(async () => {
@@ -69,6 +73,10 @@ function LengthsForm({ lengths, onSaved }: { lengths: Lengths; onSaved: () => vo
         </div>
       ))}
       <div className="mt-1 flex min-h-10 items-center justify-between border-t pt-3">
+        <Label htmlFor="rain" className="font-normal">Rain sound while you focus</Label>
+        <Switch id="rain" checked={rain} onCheckedChange={setRainSound} />
+      </div>
+      <div className="flex min-h-10 items-center justify-between">
         <Label htmlFor="sound" className="font-normal">Soft sound at the end</Label>
         <Switch id="sound" checked={sound} onCheckedChange={setSound} />
       </div>

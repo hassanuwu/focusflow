@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { formatDay, formatTime } from "@/lib/days";
-import { subjectColor } from "@/lib/subject-colors";
 import { cn } from "@/lib/utils";
 import { SHORTEST_DRAWN, type Place } from "@/lib/week-layout";
 import type { ClassData, ExamData, StudyBlockData, SubjectOption } from "./types";
@@ -39,7 +37,7 @@ export function ClassBlock({ item, subject, firstMinute, place, onOpen }: {
         onClick={(event) => onOpen(event.currentTarget)}
         aria-label={`Class, ${subject.name}, ${span(item)}${item.room ? `, ${item.room}` : ""}`}
         className={cn(button, padding(item), "transition-[filter] hover:brightness-97 dark:hover:brightness-115")}
-        style={{ background: `color-mix(in oklab, ${subjectColor(subject.color)} 20%, var(--card))` }}
+        style={{ background: "rgb(255 255 255 / 0.1)" }}
       >
         <span className="truncate font-medium">{subject.name}</span>
         {linesIn(item) >= 2 && <span className="truncate tabular-nums">{place.columns > 1 ? formatTime(item.startMinute) : span(item)}</span>}
@@ -49,12 +47,11 @@ export function ClassBlock({ item, subject, firstMinute, place, onOpen }: {
   );
 }
 
-function StudyText({ block, subject, narrow }: { block: StudyBlockData; subject: SubjectOption | undefined; narrow: boolean }) {
+function StudyText({ block, narrow }: { block: StudyBlockData; narrow: boolean }) {
   const lines = linesIn(block);
   return (
     <>
       <span className={cn("font-medium", lines >= 3 ? "line-clamp-2" : "truncate")}>
-        <SubjectDot color={subject?.color} className="mr-1.5 mb-px" />
         {block.title}
       </span>
       {lines >= 2 && <span className="truncate tabular-nums">{narrow ? formatTime(block.startMinute) : span(block)}</span>}
@@ -62,7 +59,7 @@ function StudyText({ block, subject, narrow }: { block: StudyBlockData; subject:
   );
 }
 
-const studyLook = "border border-dashed border-lavender/70 bg-lavender-soft";
+const studyLook = "border border-dashed border-foreground/70 bg-pane";
 
 /** Planned, not fixed: a dashed edge, and it can be dragged. */
 export function StudyBlock({ block, subject, firstMinute, place, lifted, onOpen, onGrab }: {
@@ -99,9 +96,9 @@ export function StudyBlock({ block, subject, firstMinute, place, lifted, onOpen,
         onPointerDown={(event) => onGrab(event, "move")}
         onContextMenu={(event) => lifted && event.preventDefault()}
         aria-label={`Study block, ${block.title}, ${subject ? `${subject.name}, ` : ""}${formatDay(block.day, { weekday: "long" })}, ${span(block)}`}
-        className={cn(button, padding(block), studyLook, "cursor-grab touch-manipulation [-webkit-touch-callout:none] hover:border-lavender")}
+        className={cn(button, padding(block), studyLook, "cursor-grab touch-manipulation [-webkit-touch-callout:none] hover:border-foreground")}
       >
-        <StudyText block={block} subject={subject} narrow={place.columns > 1} />
+        <StudyText block={block} narrow={place.columns > 1} />
       </button>
       <div
         data-resize={block.id}
@@ -109,7 +106,7 @@ export function StudyBlock({ block, subject, firstMinute, place, lifted, onOpen,
         className="absolute inset-x-0 -bottom-1 flex h-3 cursor-ns-resize touch-none items-center justify-center max-md:-bottom-2 max-md:h-5"
         aria-hidden
       >
-        <span className="h-0.5 w-5 rounded-full bg-lavender opacity-0 transition-opacity group-hover:opacity-100 max-md:opacity-70" />
+        <span className="h-0.5 w-5 rounded-full bg-foreground opacity-0 transition-opacity group-hover:opacity-100 max-md:opacity-70" />
       </div>
     </div>
   );
@@ -119,8 +116,8 @@ export function StudyBlock({ block, subject, firstMinute, place, lifted, onOpen,
 export function StudyPreview({ block, subject, firstMinute }: { block: StudyBlockData; subject: SubjectOption | undefined; firstMinute: number }) {
   return (
     <div className="pointer-events-none absolute z-10" style={boxStyle({ ...block, firstMinute, place: { column: 0, columns: 1 } })}>
-      <div className={cn(button, padding(block), studyLook, "border-solid border-lavender shadow-lg")}>
-        <StudyText block={block} subject={subject} narrow={false} />
+      <div className={cn(button, padding(block), studyLook, "border-solid border-foreground shadow-lg")}>
+        <StudyText block={block} narrow={false} />
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 import { useRef } from "react";
-import { SubjectDot } from "@/components/common/SubjectDot";
 import { formatDuration, formatTime } from "@/lib/days";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 
@@ -10,7 +9,7 @@ export type SessionRow = {
   minutes: number;
   completed: boolean;
   task: string | null;
-  subject: { name: string; color: string } | null;
+  subject: { name: string } | null;
 };
 
 export function TodaySessions({ sessions, goalMinutes }: { sessions: SessionRow[]; goalMinutes: number }) {
@@ -37,7 +36,7 @@ export function TodaySessions({ sessions, goalMinutes }: { sessions: SessionRow[
         </p>
       </div>
       <div className="mt-3 h-0.5 bg-border" aria-hidden>
-        <div ref={bar} className="h-full origin-left bg-mint" style={{ transform: `scaleX(${share})` }} />
+        <div ref={bar} className="h-full origin-left bg-foreground" style={{ transform: `scaleX(${share})` }} />
       </div>
       {sessions.length === 0 ? (
         <p className="py-6 text-sm text-muted-foreground">No sessions yet. The first one you finish shows up here.</p>
@@ -62,10 +61,9 @@ export function TodaySessions({ sessions, goalMinutes }: { sessions: SessionRow[
   );
 }
 
-function SubjectName({ subject }: { subject: { name: string; color: string } }) {
+function SubjectName({ subject }: { subject: { name: string } }) {
   return (
     <span className="flex items-center gap-1.5">
-      <SubjectDot color={subject.color} />
       {subject.name}
     </span>
   );

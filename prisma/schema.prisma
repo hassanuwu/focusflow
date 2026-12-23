@@ -44,7 +44,6 @@ model Subject {
   id      String  @id @default(uuid())
   userId  String
   name    String
-  color   String
   teacher String?
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 

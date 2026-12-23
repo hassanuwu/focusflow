@@ -51,9 +51,9 @@ function GoalChart({ weeks, goalMinutes }: { weeks: GoalWeek[]; goalMinutes: num
             }}
           />
           <Line
-            dataKey="average" stroke="var(--mint)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
-            dot={{ r: 4, fill: "var(--mint)", stroke: "var(--background)", strokeWidth: 2 }}
-            activeDot={{ r: 5, fill: "var(--mint)", stroke: "var(--background)", strokeWidth: 2 }}
+            dataKey="average" stroke="var(--foreground)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+            dot={{ r: 4, fill: "var(--foreground)", stroke: "var(--background)", strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: "var(--foreground)", stroke: "var(--background)", strokeWidth: 2 }}
             {...GROW}
           >
             <LabelList

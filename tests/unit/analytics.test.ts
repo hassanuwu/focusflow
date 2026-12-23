@@ -5,7 +5,7 @@ import {
 } from "@/lib/analytics";
 
 const today = "2026-12-23"; // Wednesday
-const subjects = [{ id: "bio", name: "Biology", color: "green" }, { id: "cal", name: "Calculus", color: "violet" }];
+const subjects = [{ id: "bio", name: "Biology" }, { id: "cal", name: "Calculus" }];
 const session = (day: string, minutes: number, subjectId: string | null = "bio", time = "15:00"): Session => ({
   day, minutes, subjectId, startedAt: new Date(`${day}T${time}:00Z`),
 });
@@ -45,7 +45,7 @@ describe("study time", () => {
 
   it("sorts subjects by time and keeps time without one", () => {
     expect(subjectTotals([session(today, 25), session(today, 30, null), session(today, 10)], subjects)).toEqual([
-      { name: "Biology", color: "green", minutes: 35 }, { name: "No subject", color: null, minutes: 30 },
+      { name: "Biology", known: true, minutes: 35 }, { name: "No subject", known: false, minutes: 30 },
     ]);
   });
 });
@@ -137,8 +137,8 @@ describe("sentences", () => {
   });
 
   it("names the biggest subject", () => {
-    const [bio, cal] = [{ name: "Biology", color: "green", minutes: 60 }, { name: "Calculus", color: "violet", minutes: 60 }];
-    const none = { name: "No subject", color: null, minutes: 90 };
+    const [bio, cal] = [{ name: "Biology", known: true, minutes: 60 }, { name: "Calculus", known: true, minutes: 60 }];
+    const none = { name: "No subject", known: false, minutes: 90 };
     expect(subjectSentence([])).toBe("No focus time to split by subject");
     expect(subjectSentence([none])).toBe("None of your focus time has a subject");
     expect(subjectSentence([bio])).toBe("All your focus time went to Biology");

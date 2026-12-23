@@ -1,19 +1,27 @@
 # How FocusFlow is built
 
+## The idea
+You sit at a desk by a window at night. The window (`src/components/window`) is behind every page: a dark city, seen through wet, frosted glass. **Frosted means not done yet. Clear or white means done.** Start a focus session and it rains, and the frost clears from the bottom up until the time is over.
+
 ## Look
-- One idea: **your day is one line**. Lavender is planned work and the main action. Mint is finished work. Nothing else gets those colors.
-- Deep navy sidebar and focus screen in both modes, soft white pages, white surfaces. Dark mode comes from the same variables in `globals.css`.
-- Geist only. Weights 400 and 500. Sentence case. Numbers that change or line up use `tabular-nums`.
-- Structure comes from spacing and thin lines (`divide-y`, `border-t`). A card (`rounded-xl border bg-card`) is only for something that is truly one object.
-- Every page has its own layout that fits its job. No repeated card grid.
-- Never: rows of stat cards, icons in tinted squares, gradient text, glass, glows, colored left borders, uppercase spaced-out labels, small label above a heading, emoji, badges for everything, decorative icons, exclamation marks, filler sentences under headings, dashes used as punctuation in text.
-- Words: plain and short, as a person would say them. Buttons say what they do ("Add habit"). Errors say what to do next.
-- A subject color always sits next to the subject name.
+- Black, white, glass. No second color, no color per subject: subjects are known by name. Red (`text-destructive`) only for deleting and errors.
+- **No gradients**, no glow, no colored shadows.
+- Glass is the `glass` class. At most two sheets on a screen, only for things that float or belong together. Everything else is text straight on the window. No cards, no card grids.
+- `bg-pane` (pale glass) is something not done. `bg-foreground` (white) is done. White is also the one main button, as a pill (`rounded-full`).
+- Geist. Big things are huge and thin (`font-extralight`, tight tracking), the rest is 16px regular. Three sizes on a page at most. Sentence case. `tabular-nums` for numbers.
+- **Take things away.** One main thing per screen. Extra facts show on hover, tap, focus or in the dialog, not all at once. If a line of text repeats what is already visible, delete it. Dividers only where a list needs them.
+- It must feel like a quiet room, not an office tool: no toolbars, tables, badges, stat boxes, legends, icons for decoration, small labels above headings, exclamation marks, or filler sentences.
+- Words: plain and short. Buttons say what they do. Errors say what to do next.
 
 ## Motion (GSAP)
-- Import `gsap`, `useGSAP`, `Flip`, `MOTION_OK` from `@/lib/gsap`, nowhere else.
-- Motion shows what changed: a ticked task, a filling bar, a list closing a gap (`Flip`). 150 to 450 ms. No page-wide entrance animations: the page is readable at once.
-- Always inside `gsap.matchMedia().add(MOTION_OK, ...)` or behind `window.matchMedia(MOTION_OK).matches`.
+- Import from `@/lib/gsap` only. Every page has one movement you notice and that means something: a pane clearing, windows lighting up, a list closing its gap, a chart growing. 0.4 to 1.4 seconds for that one, 150 to 300 ms for feedback.
+- Numbers that change use `components/common/Digits`.
+- Pressable things react: a small scale on hover and press.
+- Always inside `gsap.matchMedia().add(MOTION_OK, ...)` or behind `window.matchMedia(MOTION_OK).matches`. Without motion the final state shows at once.
+
+## Charts
+- They look like the window: glass tubes that fill, panes that light up. White on pale glass. No axes, grid lines, legends or tooltips in boxes full of rows.
+- The sentence above says the answer. Exact values show for the mark you hover, tap or reach with the arrow keys. A small "Show as table" stays for people who need it.
 
 ## Code
 - Pages are server components. They call `getToday()` (gives `user`, `day`, `minute`), read with `db`, and pass plain data to client components.
@@ -27,4 +35,4 @@
 
 ## Must work
 - 375px wide without sideways scrolling, touch targets at least 40px, keyboard only, visible focus, labels on every field.
-- Text contrast 4.5:1 in light and dark.
+- Text contrast 4.5:1. The window behind stays darker than #404040 outside Focus.

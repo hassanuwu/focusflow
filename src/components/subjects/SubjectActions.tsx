@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/tasks/ConfirmDelete";
 import { useDialogOpen } from "@/components/tasks/useDialogOpen";
 import { Button } from "@/components/ui/button";
-import { SUBJECT_COLORS } from "@/lib/subject-colors";
 import { deleteSubject } from "@/server/subjects";
 import { SubjectDialog, type SubjectDetails } from "./SubjectDialog";
 
@@ -29,7 +28,7 @@ export function SubjectActions({ subject }: { subject: SubjectDetails }) {
         onConfirm={remove}
       />
       <Button variant="outline" className="h-10 px-3 md:h-9" onClick={() => setOpen(true)}>Edit</Button>
-      <SubjectDialog subject={subject} newColor={SUBJECT_COLORS[0]} open={open} onOpenChange={setOpen} />
+      <SubjectDialog subject={subject} open={open} onOpenChange={setOpen} />
     </div>
   );
 }

@@ -18,8 +18,9 @@ export function periodOf(today: Day, range: Range): Period {
 }
 
 export type Session = { day: Day; startedAt: Date; minutes: number; subjectId: string | null };
-export type SubjectInfo = { id: string; name: string; color: string };
-export type SubjectTotal = { name: string; color: string | null; minutes: number };
+export type SubjectInfo = { id: string; name: string };
+/** known is false for time without a subject. */
+export type SubjectTotal = { name: string; known: boolean; minutes: number };
 export type Span = { start: Day; end: Day };
 
 const sum = (sessions: { minutes: number }[]) => sessions.reduce((total, session) => total + session.minutes, 0);
@@ -31,7 +32,7 @@ export function subjectTotals(sessions: Session[], subjects: SubjectInfo[]): Sub
   return [...minutes]
     .map(([id, total]) => {
       const subject = subjects.find((item) => item.id === id);
-      return { name: subject?.name ?? "No subject", color: subject?.color ?? null, minutes: total };
+      return { name: subject?.name ?? "No subject", known: subject !== undefined, minutes: total };
     })
     .sort((a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name));
 }
@@ -152,7 +153,7 @@ export function startNote(firstDay: Day | null, period: Period): string | null {
 }
 
 export function subjectSentence(totals: SubjectTotal[]): string {
-  const [first, second] = totals.filter((total) => total.color !== null);
+  const [first, second] = totals.filter((total) => total.known);
   if (totals.length === 0) return "No focus time to split by subject";
   if (!first) return "None of your focus time has a subject";
   if (totals.length === 1) return `All your focus time went to ${first.name}`;

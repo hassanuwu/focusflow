@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
-import { cookies } from "next/headers";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { NightWindow } from "@/components/window/NightWindow";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -13,18 +13,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f7fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c1226" },
-  ],
+  themeColor: "#08080a",
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Saved by Settings. Read on the server, so the page never flashes the wrong colors.
-  const theme = (await cookies()).get("theme")?.value;
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={geist.variable} data-theme={theme === "light" || theme === "dark" ? theme : undefined}>
+    <html lang="en" className={geist.variable}>
       <body>
+        <NightWindow />
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
         <Toaster />
       </body>
