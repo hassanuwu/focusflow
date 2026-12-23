@@ -2,23 +2,25 @@
 
 **Study smarter. Stay focused. Get things done.**
 
-A workspace for students: assignments, study time, classes, habits and notes in one place. It draws your day as one line, so you can see what today can really hold. Lavender is planned work, mint is finished work.
+A quiet place for students to plan, focus and see what they got done. You sit by a window at night. Start studying and it starts to rain, and the frosted glass clears from the bottom up until the time is over.
 
-![The Today page with the day line, tasks due today, a study plan and the focus score](docs/images/dashboard.png)
+![A focus session: the frost has cleared over half of the city](docs/images/focus.png)
+
+**Frosted means not done yet. Clear or white means done.** That one rule runs through the whole app: the timer, tasks, habits, the planner and the graphs. There is no second color.
 
 ## What it does
 
 | Page | Route | What you do there |
 |---|---|---|
-| Today | `/dashboard` | See your day, what is due, a study plan, your focus score and upcoming exams |
+| Today | `/dashboard` | Start the next task with one press. Below it: your day, a study plan, your focus score and the next exam |
 | Tasks | `/tasks` | Add, edit, search and filter assignments, grouped by when they are due |
 | Focus | `/focus` | Run focus sessions with breaks. The timer survives reloads and page changes |
-| Planner | `/planner` | Drag study time around your classes and exams, or print your timetable |
+| Planner | `/planner` | Click the night to plan study time, drag it anywhere, or print your timetable |
 | Subjects | `/subjects` | See one class at a time: its tasks, exams, class times and notes |
 | Habits | `/habits` | Tick daily habits and keep streaks on the days you chose |
 | Notes | `/notes` | Write markdown notes that save while you type |
-| Analytics | `/analytics` | Find out where your hours went and when you focus best |
-| Settings | `/settings` | Set the theme, study hours and timer, or download all your data |
+| Analytics | `/analytics` | See your hours as glass tubes, your best times as lit windows |
+| Settings | `/settings` | Set study hours, the timer and the sound of rain, or download all your data |
 
 **Study plan.** Tell it how much time you have. It fills the free gaps in your day with the most urgent work, in blocks of at most 50 minutes with rests between, and gives the reason for each one.
 
@@ -30,17 +32,18 @@ A workspace for students: assignments, study time, classes, habits and notes in 
 
 ## Screens
 
-| Focus | Planner |
+| Today | Analytics |
 |---|---|
-| ![A focus session, ten minutes in](docs/images/focus.png) | ![A week with classes and study blocks](docs/images/planner.png) |
-| **Analytics** | **Notes** |
-| ![Focus time per day, by subject and by hour](docs/images/analytics.png) | ![A markdown note in reading mode](docs/images/notes.png) |
-| **Timetable** | **Dark mode** |
-| ![The weekly timetable](docs/images/timetable.png) | ![The Today page in dark mode](docs/images/dashboard-dark.png) |
+| ![The next task, one Start button and the day as a strip of glass](docs/images/dashboard.png) | ![Focus time per day as glass tubes that fill with light](docs/images/analytics.png) |
+| **Best hours** | **Planner** |
+| ![A wall of windows, lit where you focus most](docs/images/hours.png) | ![The week as seven dark columns](docs/images/planner.png) |
+| **Tasks** | **Notes** |
+| ![Tasks as large light lines](docs/images/tasks.png) | ![A note on a sheet of dark glass](docs/images/notes.png) |
 
 <p>
-  <img src="docs/images/phone-today.png" width="260" alt="Today on a phone">
-  <img src="docs/images/phone-planner.png" width="260" alt="The planner on a phone, one day at a time">
+  <img src="docs/images/phone-focus.png" width="240" alt="A focus session on a phone">
+  <img src="docs/images/phone-today.png" width="240" alt="Today on a phone">
+  <img src="docs/images/phone-tasks.png" width="240" alt="Tasks on a phone">
 </p>
 
 ## Run it
@@ -71,7 +74,7 @@ Open http://localhost:3000 and choose **Try it with a sample term**.
 
 ## How it is built
 
-Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, Recharts and GSAP.
+Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, GSAP and WebGL.
 
 ```
 prisma/schema.prisma   the data model
@@ -88,6 +91,8 @@ A few decisions worth knowing:
 - **No accounts.** Each browser gets a private workspace, and a random key in a cookie opens it. Clearing cookies loses the workspace, so Settings can download everything. Adding a login means changing `src/server/user.ts`.
 - **Days are text, times are minutes.** "Due Friday" has no time zone. Storing `2026-12-25` instead of a moment in time keeps Friday on Friday everywhere.
 - **The timer stores when it ends, not how long is left.** That keeps it right in background tabs and after a reload.
+- **The window is drawn live, without a photo or a 3D library.** `src/components/window` paints a city, blurs a copy for the frost, simulates the drops and lets a small WebGL shader bend the lights inside each one. It draws at most 30 pictures a second, stops when the tab is hidden and slows down by itself on weak devices.
+- **The graphs are plain HTML and GSAP.** Each has a table view and works with the arrow keys.
 - **Motion shows what changed.** A list closing its gap, a bar filling. It turns off when the system asks for less motion.
 
 ## Checks
