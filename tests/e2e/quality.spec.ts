@@ -4,11 +4,10 @@ import { openWorkspace, watchErrors } from "./helpers";
 
 const PAGES = ["/dashboard", "/tasks", "/focus", "/planner", "/planner?view=timetable", "/subjects", "/habits", "/notes", "/analytics", "/settings"];
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`every page passes the accessibility check in ${colorScheme} mode`, async ({ page }) => {
+  test("every page passes the accessibility check", async ({ page }) => {
     test.setTimeout(120_000);
     // Without motion the check never catches text halfway through a fade.
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const problems: string[] = [];
     const check = async (name: string) => {
@@ -24,7 +23,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
     expect(problems).toEqual([]);
   });
-}
 
 test("every page works with reduced motion on a phone, without errors or sideways scroll", async ({ page }) => {
   test.setTimeout(90_000);

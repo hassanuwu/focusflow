@@ -41,6 +41,8 @@ export class Rain {
     this.drops = [];
     const count = Math.round((width * height) / 6500);
     for (let i = 0; i < count; i++) this.add(Math.random() * width, Math.random() * height, this.size() * 0.8);
+    // These have been on the glass for a while, so they do not grow in.
+    for (const drop of this.drops) drop.r = drop.full;
   }
 
   /** Mostly fine drops, a few big ones. */

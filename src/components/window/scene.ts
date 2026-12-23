@@ -180,7 +180,6 @@ export function openWindow(canvas: HTMLCanvasElement, options: { still: boolean 
     upload(0, paintFar(city));
     upload(1, paintNear(city));
     upload(3, paintClear(city));
-    for (let i = 0; i < 40; i++) rain.step(0.05);
     paint();
   };
   resize();

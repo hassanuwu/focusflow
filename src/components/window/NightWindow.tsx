@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap, MOTION_OK } from "@/lib/gsap";
 import { msLeft, statusOf, useSecondsLeft, useTimer, type Timer } from "@/lib/timer";
 import { useDayShare } from "./dayGlass";
@@ -15,10 +15,13 @@ function clearAt(timer: Timer | undefined, now: number): number {
   return timer.phase === "focus" ? 1 - left : left;
 }
 
+const OPEN_AFTER_MS = 350;
+
 /** The view behind every page. It stays open while you move around the app. */
 export function NightWindow() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<ReturnType<typeof openWindow>>(null);
+  const [isOpen, setOpen] = useState(false);
   const placed = useRef<string>(null);
   const pathname = usePathname();
   const timer = useTimer();
@@ -26,8 +29,16 @@ export function NightWindow() {
   const dayShare = useDayShare();
 
   useEffect(() => {
-    view.current = openWindow(canvas.current!, { still: !window.matchMedia(MOTION_OK).matches });
-    return () => view.current?.close();
+    // The page comes first. The window opens in the first quiet moment after it.
+    const open = () => {
+      view.current = openWindow(canvas.current!, { still: !window.matchMedia(MOTION_OK).matches });
+      setOpen(true);
+    };
+    const wait = setTimeout(open, OPEN_AFTER_MS);
+    return () => {
+      clearTimeout(wait);
+      view.current?.close();
+    };
   }, []);
 
   const sound = useRainSound();
@@ -47,7 +58,7 @@ export function NightWindow() {
     };
     // Only Focus shows the running session. Pages with text on them stay frosted, so they can be read.
     const inFocus = pathname === "/focus";
-    const clear = (now: number) => (welcome ? 0.62 : inFocus ? clearAt(timer, now) : dayShare * 0.42);
+    const clear = (now: number) => (welcome ? 0.22 : inFocus ? clearAt(timer, now) : dayShare * 0.42);
     if (!window.matchMedia(MOTION_OK).matches) {
       Object.assign(open.mood, mood, { clear: clear(Date.now()) });
       open.paint();
@@ -58,7 +69,7 @@ export function NightWindow() {
     if (inFocus && status === "running" && placed.current === pathname) gsap.to(open.mood, { clear: clear(Date.now() + 1000), duration: 1, ease: "none", overwrite: "auto" });
     else gsap.to(open.mood, { clear: clear(Date.now()), duration: inFocus && status === "running" ? 0.95 : 2.4, ease: "power3.inOut", overwrite: "auto" });
     placed.current = pathname;
-  }, [pathname, timer, seconds, dayShare]);
+  }, [isOpen, pathname, timer, seconds, dayShare]);
 
-  return <canvas ref={canvas} aria-hidden data-testid="window" className="fixed inset-0 -z-10 size-full bg-background" />;
+  return <canvas ref={canvas} aria-hidden data-testid="window" className={`fixed inset-0 -z-10 size-full bg-background transition-opacity duration-1000 motion-reduce:transition-none ${isOpen ? "opacity-100" : "opacity-0"}`} />;
 }

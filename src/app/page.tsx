@@ -10,7 +10,7 @@ export default async function WelcomePage() {
   return (
     <main className="flex min-h-svh flex-col items-center px-6 py-8 text-center">
       <p className="font-medium">FocusFlow</p>
-      <div className="my-auto flex flex-col items-center py-12">
+      <div className="my-auto flex flex-col items-center pt-8 pb-[20svh]">
         <h1 className="text-[clamp(2.75rem,8.5vw,6.5rem)] leading-[1.02] font-extralight tracking-[-0.045em]">
           Study smarter.
           <br />
@@ -22,8 +22,8 @@ export default async function WelcomePage() {
         <div className="mt-9">
           <StartButtons />
         </div>
+        <p className="mt-6 text-sm text-muted-foreground">No account needed. Your workspace stays with this browser.</p>
       </div>
-      <p className="text-sm text-muted-foreground">No account needed. Your workspace stays with this browser.</p>
     </main>
   );
 }
