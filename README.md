@@ -83,6 +83,22 @@ Your best hours are a wall of windows, lit where you focus most.
 | **Rain sound** | Made in the browser while you focus. Off until you turn it on. |
 | **Your data** | Download everything as one file, or clear it. |
 
+<details>
+<summary><b>What quick capture understands</b></summary>
+
+<br>
+
+Words can come in any order. What it understands leaves the title.
+
+| Type | For |
+|---|---|
+| `today`, `tomorrow`, `friday` | The due day. A weekday means the next one that comes up, so `friday` on a Friday is a week from now. |
+| `#biology` | The subject. The start of the name is enough, and `#computersc` finds Computer Science. |
+| `!low`, `!medium`, `!high` | The priority. Medium if you leave it out. |
+| `45m`, `45min`, `2h` | How long it takes, up to 10 hours. 30 minutes if you leave it out. |
+
+</details>
+
 ## Run it
 
 You need [Node.js 24](https://nodejs.org). The PostgreSQL database comes with the project.
